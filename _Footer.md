@@ -1,0 +1,2 @@
+**acsl-chrono-simulator** -- A Project Chrono-based high-fidelity simulator for UAVs
+Developed by [Giri Mugundan Kumar](https://github.com/girimugundankumar) and [Andrea L'Afflitto](https://github.com/andrealaffly) and [Andrea L'Afflitto](https://github.com/andrealaffly) 
