@@ -49,21 +49,8 @@ mode:
   enable_flightstack_loop: false
 ```
 
----
-
-### 🔄 Software/Hardware-in-the-Loop (SIL/HIL)
-
-To communicate with the ACSL Flight Stack, enable the flight stack loop
-
-```yaml
-mode:
-  enable_flightstack_loop: true
-```
-
-The simulator will now exchange actuator commands and sensor data with the Flight Stack.
-
-> [!NOTE]
-> When `enable_flightstack_loop` is set to `true`, make sure the ACSL Flight Stack is running before starting the simulation.
+> [!CAUTION]
+> HIL/SIL functionality is currently under development and is not yet fully available. Support will be added in a future simulator release. Refer to the [Milestones](Milestones-of-this-Simulator) section for updates.
 
 ---
 
@@ -84,7 +71,7 @@ mode:
 ```
 
 > [!NOTE]
-> This flag changes the frame used for controller computations. Enable it **only** for biplane platforms.
+> This flag changes the frame used for controller computations. Enable it **only for quad-biplane** platforms.
 
 ---
 
@@ -116,7 +103,7 @@ debug:
 ```
 
 > [!NOTE]
-> Debugging options affect only the simulator. Controller-specific logging is configured separately inside the Flight Stack.
+> Debugging options affect only the simulator. Controller-specific logging is configured separately inside the Flight Stack and the control module of the simulator always logs data.
 
 > [!WARNING]
 > Only **one UAV platform** should be enabled at a time. When adding a new platform, it must also be registered in:
@@ -365,6 +352,14 @@ During startup the simulator will
 3. 🚁 Construct the selected UAV platform.
 4. 🎮 Initialize the visualization backend (if enabled).
 5. ▶️ Start the simulation loop.
+
+**Start the simulation loop:**
+
+Navigate to the `build/` folder in the project's root directory where you compiled the simulator in the [installation](How-to-Install-Chrono) section. Then launch the simulation with
+
+```bash
+./acsl_sim
+```
 
 > [!NOTE]
 > Changes to the YAML configuration files are loaded **every time the simulator starts**. You do **not** need to rebuild the project unless you modify the simulator source code.
