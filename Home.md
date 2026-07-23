@@ -51,6 +51,15 @@ The principal investigator of ACSL (Advanced Control Systems Lab) at Virginia Te
 
 ---
 
+# ♊ About a Similar Project
+
+This project closely mimics the [UAV_Sim_PyChrono](https://github.com/andrealaffly/UAV_Sim_PyChrono) project. 
+However, key differences are worth noting.
+This codebase allows considerably faster simulations and fluid payloads.
+In the future, these projects will be merged into a single framework; stay tuned!
+
+---
+
 # 🤝 Get Involved
 
 We hope the **aerospace community** and the **controls community** may find this project useful. Please:
