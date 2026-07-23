@@ -5,10 +5,10 @@
 ## 📦 Setup
 - [How to Install Chrono](How-to-Install-Chrono)
 - [Solidworks Plugin](solidworks-Plugin)
-- [How to Set Up A New UAV](How-to-Set-Up-A-New-UAV)
 
 ## 🧪 Examples & Tutorials
 - [How to Use the Simulator](How-to-Use-the-Simulator)
+- [How to Set Up A New UAV](How-to-Set-Up-A-New-UAV)
 - [Structure of the UAV Control System](https://lafflitto.com/Github/chrono-guide.pdf)
 - Fundementals of adaptive control
   - [Classical and robust MRAC](https://lafflitto.com/GitHub/Classical_Robust_MRAC.html)

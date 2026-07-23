@@ -1,4 +1,4 @@
-Here is a brief account of the rationale that led us to create [acsl-chrono-simulator](https://github.com/andrealaffly/acsl-chrono-simulator).  Any constructive feedback on this discussion is quite welcome. 
+Here is a brief account of the rationale that led us to create [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator).  Any constructive feedback on this discussion is quite welcome. 
 
 # Desired features of a simulator for testing and tuning control systems for UAVs
 
