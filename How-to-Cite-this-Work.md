@@ -1,6 +1,6 @@
-# 📑 How to cite this work
+## 📑 Citation Instructions
 
-## If you employ this simulator or part thereof, kindly cite:
+If you employ this simulator or part thereof, kindly cite:
 
 ### Paper:
 

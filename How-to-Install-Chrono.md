@@ -7,11 +7,12 @@ Before building the simulator, the dependecies for the project must be setup. To
 > [!IMPORTANT]
 > The installer's log file is only created **after** the `installer.sh` is executed and you accept the licenses.
 
-If you encounter any issues during the setup process with the `installer.sh` script, please upload the log file located at `scripts/cache/` after cleaning it using the `clean-installer-log.sh` in the `scripts/` directory. For further information see [Troubleshooting](##Troubleshooting)
+If you encounter any issues during the setup process with the `installer.sh` script, please upload the log file located at `scripts/cache/` after cleaning it using the `clean-installer-log.sh` in the `scripts/` directory. For further information see [Troubleshooting](##Troubleshooting).
 
 - [📦 ACSL Chrono Simulator - Setup Guide](#-acsl-chrono-simulator---setup-guide)
   - [Installation Workflow](#installation-workflow)
     - [0. Operating System Primer](#0-operating-system-primer)
+      - [WSL2 Specific setup](#wsl2-specific-setup)
     - [1. Clone the repository](#1-clone-the-repository)
     - [2. Set Up the Required Packages with `installer.sh`](#2-set-up-the-required-packages-with-installersh)
     - [3. Compile the Chrono Physics Engine](#3-compile-the-chrono-physics-engine)
@@ -28,19 +29,24 @@ The installation is divided into **four major steps** and **requires access to t
 
 ### 0. Operating System Primer
 
-> [!IMPORTANT]
+> [!CAUTION]
 > This section **strongly recommends** using **Ubuntu 24.04 LTS**. The dependencies in this project have been configured for that version, and users may encounter issues on Ubuntu 26.04 LTS or newer if some required packages have been deprecated or changed.
 
 `acsl-chrono-simulator` can be compiled and run on all popular operating systems: Windows via WSL2, macOS via UTM, and natively on Ubuntu.
 
-For **Ubuntu**, you can skip the rest of the contents in this section.
+> [!NOTE]
+> For **Ubuntu**, you can skip the rest of the contents in this section.
 
-For **macOS**, the instructions for setting up UTM with GPU passthrough are not written here for brevity, but resources are readily available online. Once set up, Ubuntu running as a virtual machine on UTM can be treated as a native install workflow, and the rest of the contents in this section can be ignored.
+> [!NOTE]
+> For **macOS**, the instructions for setting up UTM with GPU passthrough are not written here for brevity, but resources are readily available online. Once set up, Ubuntu running as a virtual machine on UTM can be treated as a native install workflow, and the rest of the contents in this section can be ignored.
+
+> [!NOTE]
+> If you are developing on **Windows via WSL2**, a few platform-specific quirks apply. These do not affect native Linux installs. The initial WSL2 installation and Ubuntu 24.04 LTS setup are omitted here, and the instructions below assume that WSL2 is already installed and that you are familiar with the basic setup and with using WSL2 on Windows.
 
 > [!WARNING]
 > macOS on UTM has some known render issues for visualizing rendered lines in Irrlicht and Vulkan. A fix is currently not known, but it will be included in the [Troubleshooting](#️-troubleshooting) section when available. All other functionalities are present.
 
-If you are developing on **Windows via WSL2**, a few platform-specific quirks apply. These do not affect native Linux installs. The initial WSL2 installation and Ubuntu 24.04 LTS setup are omitted here, and the instructions below assume that WSL2 is already installed and that you are familiar with the basic setup and with using WSL2 on Windows.
+#### WSL2 Specific setup
 
 WSL2 can open and render windows for visualization, but a few configuration steps may be needed to make this reliable.
 
