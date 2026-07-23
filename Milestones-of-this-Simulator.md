@@ -25,7 +25,7 @@
 
 - **June 2026**
   
-    [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator) now supports control system simulation for a tailsitter VTOL UAV -- similar to the QRBP with larger wings and stablizers for lateral stability in forward flight.
+    [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator) now supports control system simulation for a tailsitter VTOL UAV - similar to the QRBP with larger wings and stablizers for lateral stability in forward flight.
 
     A Geometric Adaptive Control Framework on SO(3) has been added for the tailsitter UAV, enabling unified full-envelope trajectory tracking of position and attitude.
 

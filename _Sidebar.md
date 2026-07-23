@@ -4,7 +4,7 @@
 
 ## 📦 Setup
 - [How to Install Chrono](How-to-Install-Chrono)
-- [Solidworks Plugin](solidworks-Plugin)
+- [SolidWorks Plugin](SolidWorks-Plugin)
 
 ## 🧪 Examples & Tutorials
 - [How to Use the Simulator](How-to-Use-the-Simulator)
