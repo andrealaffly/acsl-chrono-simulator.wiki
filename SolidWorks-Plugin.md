@@ -1,22 +1,22 @@
 ## 📐 Chrono SolidWorks Plugin - Installation 
 
-The [Chrono::SolidWorks](https://api.projectchrono.org/9.0.0/chrono_solidworks_installation.html) add-in enables direct export of SolidWorks assemblies for multibody simulation in the Chrono C++ environment.
+The [Chrono::SolidWorks](https://api.projectchrono.org/9.0.0/chrono_solidworks_installation.html) add-in (v9.0, bundled as `Chrono_SolidWorks_v9.0.exe`) enables direct export of SolidWorks assemblies for multibody simulation in the Chrono C++ environment.
 
 ### Requirements
 
 - **Operating System:** Windows 10 or 11  
 - **SolidWorks:** Supported versions 2011 onwards (64-bit)  
-- **Add-in Installer:** Provided in `/acsl-chorno-simulator/libraries/chrono-solidworks-plugin/`  
+- **Add-in Installer:** Provided in `/acsl-chrono-simulator/libraries/chrono-solidworks-plugin/`  
 
 > [!IMPORTANT]
 > - You must use a Windows system with a native SolidWorks installation. SolidWorks is not stable on virtual machines or when run through Wine on Linux.
-> - The add-in provided is for Chrono 9.0.1. Compatibility with other Chrono versions is not guaranteed; see [Chrono releases](https://github.com/projectchrono/chrono/releases) for details.
+> - The add-in provided is for Chrono 9.0.x (the simulator builds Chrono 9.0.1). Compatibility with other Chrono versions is not guaranteed; see [Chrono releases](https://github.com/projectchrono/chrono/releases) for details.
 > - SolidWorks versions v2022 through v2025 are tested and supported; later versions may also work.
 > - This section assumes that a supported version of SolidWorks is already installed and that the project repository has already been cloned.
 > - The installer automatically detects SolidWorks and registers the add-in.
 > - There is no need to change the installation location or any installer parameters.
 
-**Run the installer** located in `/acsl-chorno-simulator/libraries/chrono-solidworks-plugin/`.
+**Run the installer** located in `/acsl-chrono-simulator/libraries/chrono-solidworks-plugin/`.
 
 <p align="center">
   <img src="images/SWD_PLUGIN_1.png" alt="SolidWorks Add-in Installer Prompt - Hit Next">

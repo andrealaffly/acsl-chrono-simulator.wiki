@@ -1,13 +1,8 @@
 # 📦 ACSL Chrono Simulator - Setup Guide
 
-The [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator) is a modular simulation framwork build to support *Hardware-in-the-Loop* (HIL), *Software-in-the-Loop* (SIL), and *Model-in-the-Loop* (MIL) simulations. It is developed and maintained by the members of ACSL (Advanced Control Systems Lab) and leverages [Project Chrono](https://github.com/projectchrono) as its physics engine.
+The [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator) is a modular simulation framework built to support *Hardware-in-the-Loop* (HIL), *Software-in-the-Loop* (SIL), and *Model-in-the-Loop* (MIL) simulations. It is developed and maintained by the members of ACSL (Advanced Control Systems Lab) and leverages [Project Chrono](https://github.com/projectchrono) as its physics engine.
 
-Before building the simulator, the dependecies for the project must be setup. To streamline setup, a script-based installer with activity logging is provided. This document outlines a step-by-step guide to install all required packages and succsfully compile the simulator.
-
-> [!IMPORTANT]
-> The installer's log file is only created **after** the `installer.sh` is executed and you accept the licenses.
-
-If you encounter any issues during the setup process with the `installer.sh` script, please upload the log file located at `scripts/cache/` after cleaning it using the `clean-installer-log.sh` in the `scripts/` directory. For further information see [Troubleshooting](##Troubleshooting).
+Before building the simulator, the project's dependencies must be set up. The graphical installer `scripts/installer.py` installs every dependency, then configures and compiles Project Chrono. This page walks you through it step by step.
 
 - [📦 ACSL Chrono Simulator - Setup Guide](#-acsl-chrono-simulator---setup-guide)
   - [Installation Workflow](#installation-workflow)
@@ -15,24 +10,21 @@ If you encounter any issues during the setup process with the `installer.sh` scr
       - [WSL2 Specific setup](#wsl2-specific-setup)
     - [1. Clone the repository](#1-clone-the-repository)
     - [2. Set Up the Required Packages with `installer.py`](#2-set-up-the-required-packages-with-installerpy)
-    - [3. Compile `acsl-chrono-simulator`](#3-compile-acsl-chrono-simulator)
+    - [3. Build and Run from the Control Panel](#3-build-and-run-from-the-control-panel)
   - [🛠️ Troubleshooting](#️-troubleshooting)
-    - [Compilation errors?](#compilation-errors)
+    - [installer.py reported an error?](#installerpy-reported-an-error)
+    - [Compiling Project Chrono manually](#compiling-project-chrono-manually)
     - [Chrono build issues?](#chrono-build-issues)
-    - [installer.py did not work for me. what do I do?](#installerpy-did-not-work-for-me-what-do-i-do)
-      - [1. Set Up the Required Packages with `installer.sh`](#1-set-up-the-required-packages-with-installersh)
-      - [2. Compile the Chrono Physics Engine](#2-compile-the-chrono-physics-engine)
-    - [VSG-specific build issues (version mismatches between `vsg`, `vsgXchange`, and `vsgImGui`)?](#vsg-specific-build-issues-version-mismatches-between-vsg-vsgxchange-and-vsgimgui)
-    - [Dependecies don't compile perfectly?](#dependecies-dont-compile-perfectly)
+    - [VSG-specific build issues?](#vsg-specific-build-issues)
 
 ## Installation Workflow
 
-The installation is divided into **four major steps** and **requires access to the internet**:
+The installation is divided into **four steps** and **requires access to the internet**:
 
 ### 0. Operating System Primer
 
 > [!CAUTION]
-> This section **strongly recommends** using **Ubuntu 24.04 LTS**. The dependencies in this project have been configured for that version, and users may encounter issues on Ubuntu 26.04 LTS or newer if some required packages have been deprecated or changed.
+> `installer.py` supports **only Ubuntu 22.04 LTS and Ubuntu 24.04 LTS**. It checks the version at startup and refuses to run on anything else. **Ubuntu 24.04 LTS is recommended.** On WSL2 or a virtual machine, install one of these two versions.
 
 `acsl-chrono-simulator` can be compiled and run on all popular operating systems: Windows via WSL2, macOS via UTM, and natively on Ubuntu.
 
@@ -182,7 +174,7 @@ WSL2 can open and render windows for visualization, but a few configuration step
   You should see your actual GPU listed, for example `Microsoft Direct3D12 (NVIDIA GeForce ...)`, rather than only `llvmpipe`.
 
   > [!CAUTION]
-  > This adds a third-party PPA and upgrades system-wide Mesa packages, which also affects your OpenGL/Irrlicht rendering path. This is not included in `installer.sh` automatically — it's a deliberate, manual system change. Review the PPA before adding it, and consider testing your Irrlicht-based build still works correctly afterward.
+  > This adds a third-party PPA and upgrades system-wide Mesa packages, which also affects your OpenGL/Irrlicht rendering path. This is not done by `installer.py` — it's a deliberate, manual system change. Review the PPA before adding it, and consider testing your Irrlicht-based build still works correctly afterward.
 
 - **On laptops with both an integrated and discrete GPU**, Mesa's `dzn` driver may default to the integrated GPU. Force the discrete GPU explicitly:
 
@@ -229,89 +221,8 @@ git lfs pull
 ```
 
 > [!NOTE]
-> Replace the clone URL with your own fork or the lab’s canonical repository as appropriate. The `--recurse-submodules` flag is required because it pulls in the `chrono`, `chrono-ros-messages`, and other submodules that later steps depend on.
+> Replace the clone URL with your own fork or the lab’s canonical repository as appropriate. The `--recurse-submodules` flag is required because it pulls in Project Chrono (`libraries/chrono`), the ROS 2 message packages inside `libraries/chrono-ros-messages/src/`, and the third-party libraries in `libraries/third-party/` that later steps depend on.
 
-<!-- ### 2. Set Up the Required Packages with `installer.sh`
-
-> [!CAUTION]
-> This script requires **root access** and installs packages directly on your system. **Never run scripts from the internet without reviewing them first.**
->
-> By executing `installer.sh`, you acknowledge that you do so at your own discretion and risk. The **Advanced Control Systems Lab (ACSL)** is not responsible for any damage, misconfiguration, or data loss resulting from the use of this script.
->
-> We strongly recommend opening `scripts/installer.sh` in a text editor and inspecting its contents before running it.
-
-This step installs all dependencies required for both Project Chrono and `acsl-chrono-simulator`. The script also sets up environment variables and system configuration.
-
-**Instructions:**
-
-```bash
-# Navigate to the scripts folder in the project root directory
-cd <path-to-acsl-chrono-simulator>/scripts/
-
-# Make the installer script executable
-chmod +x ./installer.sh
-
-# Run the installer as root
-sudo ./installer.sh
-```
-
-> [!NOTE]
-> - This script installs common build tools (`cmake`, `g++`, `python3`, etc.), graphics dependencies (OpenGL, Vulkan, GLFW), and third-party libraries required by Chrono, including VulkanSceneGraph (VSG), which is built from source.
-> - Installation may take a while depending on your system and internet speed; the VSG dependency chain in particular can take a significant amount of time.
-> - After the script finishes, run it again to verify that all dependencies are installed. If anything is missing, install it manually. In some cases, the VSG installation may remove previously installed dependencies during its process. For more information, refer to the [Troubleshooting](#️-troubleshooting) section. -->
-
-<!-- ### 3. Compile the Chrono Physics Engine
-
-Once the installer has set up the packages and compiled the ROS 2 packages for the simulator, configure and build Project Chrono.
-
-> [!IMPORTANT]
-> On native Ubuntu, `installer.sh` performs the following steps automatically and opens a new terminal window, so you do not need to run the commands below manually. On other platforms, open a new terminal window and run the following commands yourself.
-
-```bash
-# Navigate to the libraries folder
-cd <path-to-acsl-chrono-simulator>/libraries/
-
-# Source the local ROS 2 setup
-source chrono-ros-messages/install/local_setup.bash
-
-# Navigate into the build directory
-cd chrono-build/
-
-# Run CMake configuration
-ccmake ../chrono/
-```
-
-Set these values in the `ccmake` configuration:
-
-| CMake Option                | Value   |
-|-----------------------------|---------|
-| `CMAKE_BUILD_TYPE`          | Release |
-| `ENABLE_MODULE_CASCADE`     | ON      |
-| `ENABLE_MODULE_IRRLICHT`    | ON      |
-| `ENABLE_MODULE_MULTICORE`   | ON      |
-| `ENABLE_MODULE_OPENGL`      | ON      |
-| `ENABLE_MODULE_POSTPROCESS` | ON      |
-| `ENABLE_MODULE_ROS`         | ON      |
-| `ENABLE_MODULE_VEHICLE`     | ON      |
-| `ENABLE_MODULE_VSG`         | ON      |
-
-> [!TIP]
-> Set any options that are not already populated one at a time. Press `Space` to toggle a setting, then `c` to reconfigure. Repeat `c` until the configuration succeeds, then press `g` to generate the build files. For more information, see the option list at the bottom of the `ccmake` window.
-
-Once configuration is complete, compile the project:
-
-```bash
-make -j$(nproc)
-```
-
-> [!NOTE]
-> After a successful build, the Project Chrono example programs will be placed in `libraries/chrono-build/bin/`, including the VSG demos (`demo_VSG_*`). Running one of these demos is a good way to confirm that the VSG module built and linked correctly before continuing.
->
-> To run a demo, use:
->
-> ```bash
-> ./<name-of-demo>
-> ``` -->
 
 ### 2. Set Up the Required Packages with `installer.py`
 
@@ -337,92 +248,29 @@ sudo python3 installer.py
 > [!NOTE]
 > - This script installs common build tools (`cmake`, `g++`, `python3`, etc.), graphics dependencies (OpenGL, Vulkan, GLFW), and third-party libraries required by Chrono, including VulkanSceneGraph (VSG), which is built from source.
 > - Installation may take a while depending on your system and internet speed; the VSG dependency chain in particular can take a significant amount of time.
-> - After the script finishes, run it again to verify that all dependencies are installed. If anything is missing, install it manually. In some cases, the VSG installation may remove previously installed dependencies during its process. For more information, refer to the [Troubleshooting](#️-troubleshooting) section.
+> - It also installs what the Control Panel GUI needs: `python3-tk`, plus `numpy` and `pymoo` (user-level `pip` install) for the Genetic Algorithm tuner.
+> - After the script finishes, run it again to verify that all dependencies are detected as installed. For more information, refer to the [Troubleshooting](#️-troubleshooting) section.
 
-### 3. Compile `acsl-chrono-simulator`
+### 3. Build and Run from the Control Panel
 
-After Project Chrono has been built, compile `acsl-chrono-simulator`.
-
-Navigate to the `build/` directory in the project root and run:
-
-```bash
-# Run ccmake: press 'c' to configure and 'g' to generate the Makefile
-ccmake ..
-
-# Build the project
-make -j$(nproc)
-```
-
-> [!NOTE]
-> The `CMakeLists.txt` used for this step is located in the project root directory.
-
-After the build completes, the executable will be located in the `build/` directory at the project root and can be launched with:
+Once `installer.py` has finished, everything else is done from the Control Panel GUI. There is no need to run `cmake` or `make` yourself:
 
 ```bash
-./acsl_sim
+cd <path-to-acsl-chrono-simulator>
+python3 scripts/gui.py
 ```
+
+Click **Build** on the Simulator page (the first build runs `cmake` for you), then **Run**. See [How to Use the Simulator](How-to-Use-the-Simulator) for a tour of the GUI.
 
 ## 🛠️ Troubleshooting
 
-### Compilation errors?
-<!-- Double-check that all dependencies were successfully installed via `installer.sh`. Debug with the generated log file in `scripts/cache/installer-log.log`.
+### installer.py reported an error?
 
-**How to clean up the logs: **
-```bash
-# Navigate to repository
-cd <path-to-acsl-chrono-simulator>/scripts/
+`installer.py` shows each error in its window and prints the details in the terminal you launched it from. Re-run the installer to retry: it detects what is already installed and skips it. If the problem persists, open an issue on the [main repository](https://github.com/andrealaffly/acsl-chrono-simulator/issues) with the terminal output attached.
 
-# Make the clean-installer-log.sh executable
-sudo chmod +x clean-installer-log.sh
+### Compiling Project Chrono manually
 
-# Execute
-./clean-installer-log.sh
-``` -->
-
-The `installer.py` script will display the error in its window, the corresponding error will be displayed in the terminal window. Please use the issues tab on main repository to post about it.
-
-### Chrono build issues?
-Check the [google group](https://groups.google.com/g/projectchrono?pli=1) maintained by Project Chrono.
-
-### installer.py did not work for me. what do I do?
-
-Follow the instructions below to use the legacy `installer.sh` bash script using whiptail. This version has some known problems and it is recommended to use `installer.py` as it sets up the compiliation of Project Chrono. Incase the python script does not open for you, please follow the instructions below.
-
-#### 1. Set Up the Required Packages with `installer.sh`
-
-> [!CAUTION]
-> This script requires **root access** and installs packages directly on your system. **Never run scripts from the internet without reviewing them first.**
->
-> By executing `installer.sh`, you acknowledge that you do so at your own discretion and risk. The **Advanced Control Systems Lab (ACSL)** is not responsible for any damage, misconfiguration, or data loss resulting from the use of this script.
->
-> We strongly recommend opening `scripts/installer.sh` in a text editor and inspecting its contents before running it.
-
-This step installs all dependencies required for both Project Chrono and `acsl-chrono-simulator`. The script also sets up environment variables and system configuration.
-
-**Instructions:**
-
-```bash
-# Navigate to the scripts folder in the project root directory
-cd <path-to-acsl-chrono-simulator>/scripts/
-
-# Make the installer script executable
-chmod +x ./installer.sh
-
-# Run the installer as root
-sudo ./installer.sh
-```
-
-> [!NOTE]
-> - This script installs common build tools (`cmake`, `g++`, `python3`, etc.), graphics dependencies (OpenGL, Vulkan, GLFW), and third-party libraries required by Chrono, including VulkanSceneGraph (VSG), which is built from source.
-> - Installation may take a while depending on your system and internet speed; the VSG dependency chain in particular can take a significant amount of time.
-> - After the script finishes, run it again to verify that all dependencies are installed. If anything is missing, install it manually. In some cases, the VSG installation may remove previously installed dependencies during its process. For more information, refer to the [Troubleshooting](#️-troubleshooting) section.
-
-#### 2. Compile the Chrono Physics Engine
-
-Once the installer has set up the packages and compiled the ROS 2 packages for the simulator, configure and build Project Chrono.
-
-> [!IMPORTANT]
-> On native Ubuntu, `installer.sh` performs the following steps automatically and opens a new terminal window, so you do not need to run the commands below manually. On other platforms, open a new terminal window and run the following commands yourself.
+`installer.py` configures and compiles Project Chrono for you. If you need to (re)build Chrono yourself, for example after the installer finished installing packages but the Chrono build failed, run:
 
 ```bash
 # Navigate to the libraries folder
@@ -438,7 +286,7 @@ cd chrono-build/
 ccmake ../chrono/
 ```
 
-Set these values in the `ccmake` configuration:
+Set these values in the `ccmake` configuration (the same ones `installer.py` uses):
 
 | CMake Option                | Value   |
 |-----------------------------|---------|
@@ -448,32 +296,24 @@ Set these values in the `ccmake` configuration:
 | `ENABLE_MODULE_MULTICORE`   | ON      |
 | `ENABLE_MODULE_OPENGL`      | ON      |
 | `ENABLE_MODULE_POSTPROCESS` | ON      |
-| `ENABLE_MODULE_ROS`         | ON      |
 | `ENABLE_MODULE_VEHICLE`     | ON      |
 | `ENABLE_MODULE_VSG`         | ON      |
 
 > [!TIP]
-> Set any options that are not already populated one at a time. Press `Space` to toggle a setting, then `c` to reconfigure. Repeat `c` until the configuration succeeds, then press `g` to generate the build files. For more information, see the option list at the bottom of the `ccmake` window.
+> Set any options that are not already populated one at a time. Press `Space` to toggle a setting, then `c` to reconfigure. Repeat `c` until the configuration succeeds, then press `g` to generate the build files.
 
-Once configuration is complete, compile the project:
+Then compile:
 
 ```bash
 make -j$(nproc)
 ```
 
 > [!NOTE]
-> After a successful build, the Project Chrono example programs will be placed in `libraries/chrono-build/bin/`, including the VSG demos (`demo_VSG_*`). Running one of these demos is a good way to confirm that the VSG module built and linked correctly before continuing.
->
-> To run a demo, use:
->
-> ```bash
-> ./<name-of-demo>
-> ```
+> After a successful build, the Project Chrono example programs are placed in `libraries/chrono-build/bin/`, including the VSG demos (`demo_VSG_*`). Running one (`./<name-of-demo>`) is a good way to confirm that the VSG module built and linked correctly.
 
-### VSG-specific build issues (version mismatches between `vsg`, `vsgXchange`, and `vsgImGui`)?
+### Chrono build issues?
+Check the [Google group](https://groups.google.com/g/projectchrono) maintained by Project Chrono.
 
-These libraries are under active development and their latest tags aren't always mutually compatible, nor necessarily compatible with the specific Chrono release you're building. `installer.sh` pins known-working versions for this repository's Chrono version — if you modify `buildVSG.sh`'s version pins, verify compatibility carefully, as mismatches typically show up as `find_package(vsg)` version errors or missing-symbol compile errors deep in `chrono_vsg` source files.
+### VSG-specific build issues?
 
-### Dependecies don't compile perfectly?
-
-There is a known issue in the VSG module installation step of `installer.sh`. The installer does not fully configure the modules that depend on VSG. As a workaround, run the installer twice to complete the VSG dependency setup, then unselect the VSG dependency in the dependency list and reinstall the remaining packages that follow it.
+VSG, vsgXchange, and vsgImGui are under active development, and their latest tags are not always compatible with each other or with this repository's Chrono release. `installer.py` therefore pins known-working versions (`VSG_REPOSITORIES` in `scripts/installer.py`: VulkanSceneGraph `v1.1.4`, vsgXchange `v1.1.2`, vsgImGui `v0.6.0`) and builds them in `scripts/cache/vsg/`. If you change these pins, check compatibility carefully: mismatches usually show up as `find_package(vsg)` version errors or missing-symbol compile errors in the `chrono_vsg` sources.

@@ -30,7 +30,7 @@ If you employ this simulator or part thereof, kindly cite:
 
 **BibTeX:**
 ```bibtex
-@misc{GitHub_UAV_Sim_PyChrono,
+@misc{GitHub_acsl_chrono_simulator,
   title = {A {Project Chrono}-based high-fidelity simulator for {UAVs}},
   author = {Kumar, Giri Mugundan and L'Afflitto, Andrea},
   howpublished = {\url{https://github.com/andrealaffly/acsl-chrono-simulator/}},

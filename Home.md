@@ -17,6 +17,22 @@
 
 ---
 
+# 🧭 Getting Started
+
+New here? Follow these pages in order:
+
+| Step | Page | You will |
+|---|---|---|
+| 1 | [How to Install Chrono](How-to-Install-Chrono) | Clone the repo and run `installer.py` |
+| 2 | [How to Use the Simulator](How-to-Use-the-Simulator) | Build, configure, and fly from the Control Panel GUI |
+| 3 | [Supported Platforms and Controllers](Supported-Platforms-and-Controllers) | See which UAVs and controllers are included |
+| 4 | [Trajectory Modules](Trajectory-Modules) | Design your own reference trajectories |
+| 5 | [How to Add a Controller](How-to-Add-a-Controller) | Write and plug in your own control law |
+| 6 | [How to Set Up A New UAV](How-to-Set-Up-A-New-UAV) | Bring your own airframe from SolidWorks |
+| 7 | [SIL and HIL Simulations](SIL-and-HIL-Simulations) | Fly the real ACSL Flight Stack against the simulator |
+
+Something not working? See [Troubleshooting](Troubleshooting).
+
 ---
 
 # 🚁 Motivation
@@ -43,7 +59,7 @@ The principal investigator of ACSL (Advanced Control Systems Lab) at Virginia Te
 
 > Payloads connected to the UAV by flexible ropes can be included. Chrono's finite-element analysis tools guarantee high-quality simulations
 
-> A growing set of control systems, which includes. See the "Examples & Tutorials" Section
+> A growing set of control systems, including PID, MRAC, geometric adaptive, and NMPC controllers.
 
 > A growing set of supported platforms includes quadcopters and VTOL UAVs; see the “Examples & Tutorials” section.
 
@@ -77,6 +93,6 @@ Your contributions and insights are invaluable! Explore this wiki and the preloa
 </p>
 
 <p align="center">
-  <b>Enjoy exploring UAV_Sim_PyChrono!</b> <br>
+  <b>Enjoy exploring acsl-chrono-simulator!</b> <br>
   <em>Let's elevate UAV research together.</em>
 </p>

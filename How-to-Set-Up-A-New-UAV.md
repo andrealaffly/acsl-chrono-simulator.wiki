@@ -3,10 +3,10 @@
 This example uses a quadrotor biplane designed at the Advanced Control Systems Lab (ACSL), Virginia Tech.
 
 > [!NOTE]
-> If you have not already installed the SolidWorks Plugin, please refer to [SolidWorks Plugin](Solid-Plugin) for installation instructions, as the steps below assume it is already installed.
+> If you have not already installed the SolidWorks Plugin, please refer to [SolidWorks Plugin](SolidWorks-Plugin) for installation instructions, as the steps below assume it is already installed.
 
 > [!TIP]
-> Exported models can be imported into Chrono for simulation. However, color information from SolidWorks is not preserved in the `.obj` files. To restore colors, follow the [Blender post-processing instructions]().
+> Exported models can be imported into Chrono for simulation. However, color information from SolidWorks is not preserved in the `.obj` files. To restore colors, follow [Optional: Color the chassis in Blender](#-optional-color-the-chassis-in-blender) at the end of Part 1.
 
 ### 1. Export Assembly as Single Part (Excluding Propellers)
 
@@ -73,9 +73,9 @@ This example uses a quadrotor biplane designed at the Advanced Control Systems L
 - **Create primitive collision shapes** as needed.
 
 <p align="center">
-  <img src="images/solidworks-screenshots/step2/solidworks-collision-shape-after.png" alt="Create sketches about the potentional collision zones">
+  <img src="images/solidworks-screenshots/step2/solidworks-collision-shape-after.png" alt="Create sketches about the potential collision zones">
 </p>
-<p align="center"><em>Create sketches about the potentional collision zones</em></p>
+<p align="center"><em>Create sketches about the potential collision zones</em></p>
 
 <p align="center">
   <img src="images/solidworks-screenshots/step2/solidworks-collision-shape-creation.png" alt="Unpick the merge bodies option during extrusion">
@@ -95,6 +95,7 @@ This example uses a quadrotor biplane designed at the Advanced Control Systems L
 ### 6. Create a New Assembly for the creation of the Chrono assets
 
 - **Open a new assembly file.**
+- **Insert the simplified drone body part** you saved in step 5.
 - **Import the propellers** according to their real-life positions.
 
 ### 7. Mate Propellers to Drone Body
@@ -114,8 +115,8 @@ This example uses a quadrotor biplane designed at the Advanced Control Systems L
 
 ### 9. Create Reference Frames for Motors
 
-- **Create reference frames for the motors** using:  
-  `Insert > New Reference Frame > Axis`
+- **Create a coordinate system for each motor** using:  
+  `Insert > Reference Geometry > Coordinate System`
 - **Select each motor center point and place the axes.**
 
 <p align="center">
@@ -141,9 +142,20 @@ This example uses a quadrotor biplane designed at the Advanced Control Systems L
 ### 13. Export Model and Generate Code
 
 - **Export the model.**
-- **Generate code (choose C++ or Python) for Project Chrono** based on your preferred language.
+- **Generate C++ code for Project Chrono.** (The Python option is for PyChrono-based simulators, not this one.)
+- The export folder contains a `<name>.cpp` / `<name>.h` file with all body, mate and marker data, and a `<name>_shapes/` folder with one mesh per body (`body_1_1.obj`, `body_2_1.obj`, …).
 
-### 14. Done
+### 14. Rename the Meshes
+
+The export names meshes after body numbers, but the platform code loads them by name. In the `<name>_shapes/` folder:
+
+- Find the drone body's mesh: in the exported `.cpp`, look for the body whose name is your frame part, then its `SetFilename(shapes_dir + "body_N_1.obj")` line. Rename it to **`chassis.obj`**.
+- Rename **one** propeller mesh to **`propeller.obj`** (all propellers share it) and delete the duplicates.
+- Payload meshes can keep any name you like, for example `box.obj`; the payload code refers to them directly.
+
+These names are what `vis_obj_name` points to in Part 2.
+
+### 15. Done
 
 - **You have completed the workflow.**
 
@@ -152,120 +164,80 @@ This example uses a quadrotor biplane designed at the Advanced Control Systems L
 </p>
 <p align="center"><em>Final output of solidworks assembly after exporting to code</em></p>
 
-# UAV API Documentation
+### 🎨 Optional: Color the chassis in Blender
 
-This API is designed to make a new UAV platform easy to build once the CAD model has been exported from the Chrono SolidWorks plugin. In the typical workflow, the plugin produces the geometry files together with generated C++ data that define positions, inertias, reference frames, and other rigid-body properties; those exported values are then refactored into the UAV API setup functions for a specific platform.
+SolidWorks colors are lost on export, so `chassis.obj` renders in a single color. Chrono reads colors from a `.mtl` material file next to the `.obj`, and [Blender](https://www.blender.org/) (free) can create one. All bundled platforms were colored this way: each `*_shapes/` folder contains the `chassis.blend` working file plus the exported `chassis.obj` and `chassis.mtl`.
 
-For a platform such as the tailsitter, the exported assets are organized in a dedicated model directory, for example `chrono-assets/models/tailsitter`, with the mesh files placed in `chrono-assets/models/tailsitter/tailsitter_shapes` and the generated SolidWorks/Chrono source files retained alongside them as a reference during refactoring.
+1. **Import:** in a new Blender scene, delete the default cube, then use **File → Import → Wavefront (.obj)** and pick your `chassis.obj`. Keep the default import settings.
+2. **Create materials:** select the mesh, open the **Material Properties** tab (red sphere icon), and click **New** for each color you need. Give each a clear name (`Frame`, `Battery`, …) and set its **Base Color**.
+   > [!IMPORTANT]
+   > Set the color in **Surface → Base Color**. The *Viewport Display* color is **not** exported.
+3. **Assign colors:** press `Tab` for Edit Mode, then select the faces of a part. `L` over a part selects everything connected to it. Pick the material in the list and click **Assign**. Repeat for each part, and press `Tab` again when done.
+4. **Do not move, rotate or scale the mesh.** Its coordinates must stay exactly as exported, or it will no longer line up with the collision shapes and motor frames.
+5. **Export:** use **File → Export → Wavefront (.obj)** and save over `chassis.obj` in your `*_shapes/` folder. Keep the default axis settings, and make sure **Materials → Export** is ticked. This writes `chassis.obj` and `chassis.mtl` side by side, and the `.obj` refers to the `.mtl` by name, so keep both files together.
+6. **Save** the scene as `chassis.blend` in the same folder so you can re-color later.
 
-A representative folder layout is:
+Run the simulator, and the chassis now shows your colors. Propeller color and transparency are set in code instead (`ConfigureUAVPropColor` / `ConfigureUAVPropOpacity`, see Part 2).
 
-```text
-chrono-assets/models/tailsitter
-chrono-assets/models/tailsitter/tailsitter_shapes
-chrono-assets/models/tailsitter/tailsitter_shapes/box_collision.obj
-chrono-assets/models/tailsitter/tailsitter_shapes/box.obj
-chrono-assets/models/tailsitter/tailsitter_shapes/chassis.obj
-chrono-assets/models/tailsitter/tailsitter_shapes/propeller.obj
-chrono-assets/models/tailsitter/tailsitter.cpp
-chrono-assets/models/tailsitter/tailsitter.h
-```
-
-The main advantage of this API is that it centralizes repeated simulation tasks that would otherwise need to be reimplemented for every vehicle: body creation, propeller setup, motor creation, aerodynamic force handling, link construction, payload attachment, system registration, state extraction, and control application are all exposed through a consistent interface. When the Chrono SolidWorks export has been prepared correctly, most of the implementation work reduces to copying and refactoring the generated values into the appropriate configuration functions, which makes new UAV definitions much faster to develop and easier to maintain.
-
-The API is also intentionally modular. The getter functions expose the chassis, propellers, motors, links, aerodynamics data, and runtime states through structured access points, while the `mstates` serializer supports straightforward CSV-style logging for downstream analysis and debugging.
+> [!NOTE]
+> `.obj` files under `chrono-assets/` are stored with Git LFS. Make sure `git lfs` is installed before committing your new meshes.
 
 ---
 
-## Source files
+# 🔍 Dissecting a Platform: the Tailsitter
 
-This documentation refers to the following project files:
+The SolidWorks plugin gives you geometry files and a generated `.cpp` file full of numbers. A **platform** is the C++ class that turns those numbers into a UAV the simulator can fly. The best way to learn it is to read a working one, so this section walks through the tailsitter.
 
-- Base API declarations: `include/sim-uav/sim-uav.hpp`
-- Base API template implementation: `src/sim-uav/sim-uav.tpp`
-- Tailsitter class declaration: `include/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.hpp`
-- Tailsitter class implementation: `src/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.cpp`
+> [!NOTE]
+> **Coordinate convention: NED.** Everything in the simulator uses *North-East-Down* axes: `x` points forward (north), `y` points right (east), and `z` points **down**. A UAV 1 m above the ground is at `z = -1`, and thrust acts along the body's `-z` axis.
+
+### Where everything lives
+
+| File | What it holds |
+|---|---|
+| `chrono-assets/models/tailsitter/tailsitter_shapes/` | Meshes used for visualization (`chassis.obj`, `propeller.obj`, …) |
+| `chrono-assets/models/tailsitter/tailsitter.cpp` / `.h` | The raw SolidWorks export. Used **only as a reference** to copy numbers from; it is not compiled. |
+| `include/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.hpp` | The platform class and the order in which it is built |
+| `src/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.cpp` | One function per part: chassis, propellers, links, motors, aerodynamics, payload |
+
+### Five C++ things you need to read this code
+
+| You will see | It means |
+|---|---|
+| `_acsl_::_uav_::simuav<NOP>` | `::` walks into a namespace (a folder for names). `<NOP>` fills in a template parameter, here the number of propellers. |
+| `chrono::ChVector3d(x, y, z)` | A 3-D vector: a position in metres or a direction. |
+| `chrono::ChQuaternion<>(w, x, y, z)` | A rotation, written as a quaternion. `(1,0,0,0)` means no rotation. |
+| `chrono::ChFramed(pos, rot)` | A coordinate frame: a position plus a rotation. |
+| `vec.push_back(item)` / `vec.emplace_back(...)` | Appends an item to a list. |
 
 ---
 
-## Architecture
-
-The implementation is split into a generic base API and a platform-specific derived class.
-
-### Base layer
-
-The abstract interface `simuavbase` defines the public UAV API, including platform naming, frame access, object access, system registration, state reporting, actuator commands, and aerodynamic updates.
-
-File:
-- `include/sim-uav/sim-uav.hpp`
-
-Example:
+## 1. The class and its build order (`sim-tailsitter.hpp`)
 
 ```cpp
-class simuavbase {
+namespace _acsl_ { namespace _tailsitter_ {
+
+static constexpr int NOP = 4;                                   // number of propellers
+
+class simtailsitter : public _acsl_::_uav_::simuav<NOP>         // inherit all the shared UAV machinery
+{
 public:
-    virtual void SetUAVPlatformName(std::string name) = 0;
-    virtual std::string GetUAVPlatformName() const = 0;
-    virtual chrono::ChSystemNSC& getPhysicsSystem() = 0;
-    virtual std::string GetUAVShapesDir() const = 0;
-    virtual int GetPropCount() = 0;
-    virtual chrono::ChFrame<> GetInertialNEDFrame() = 0;
-    virtual std::shared_ptr<chrono::ChBodyAuxRef> GetInertialNEDFrameAuxBody() = 0;
-    virtual chassisstruct& GetUAVChassis() = 0;
-    virtual aerodynamicstruct& GetUAVAerodynamics() = 0;
-    virtual propstruct& GetUAVProp(size_t idx) = 0;
-    virtual motorstruct& GetUAVMotor(size_t idx) = 0;
-    virtual void AddUAVToSystem() = 0;
-    virtual mstates GetUAVStateData() = 0;
-    virtual mstates GetUAVPropStateData(size_t idx) = 0;
-    virtual void SetActuator(size_t idx, double thrust, double torque, double rpm) = 0;
-    virtual void SetThrustSetPoint(size_t idx, double thrustSP) = 0;
-    virtual void SetControlInputAtCOM(double u1, double u2, double u3, double u4) = 0;
-    virtual void SetChassisDrag() = 0;
-    virtual void SetUAVTailSitterWingLiftDrag() = 0;
-};
-```
+    simtailsitter(chrono::ChSystemNSC& sys)
+        : _acsl_::_uav_::simuav<NOP>(sys, ::_acsl_::_uav_::_aerofoil_::AirFoilType::NACA0012)  // wing airfoil (NONE if no wings)
+    {
+        SetUAVPlatformName("tailsitter");
+        SetupInertialNEDFrame();
+        SetUAVShapesDir("../chrono-assets/models/tailsitter/tailsitter_shapes/");
 
-The templated class `simuav<nop>` implements this API and stores the common internal data structures: the chassis, aerodynamics model, propeller array, motor array, body list, and link list.
+        ConfigureTAILSITTERChassis();        // required
+        ConfigureTAILSITTERProps();          // required
+        ConfigureTAILSITTERLinks();          // required
+        ConfigureTAILSITTERMotors();         // required
+        ConfigureTAILSITTERAerodynamics();   // optional, only if the UAV has wings or surfaces
+        // ConfigureTAILSITTERPayload();     // optional
 
-File:
-- `include/sim-uav/sim-uav.hpp`
-
-Example:
-
-```cpp
-template <int nop>
-class simuav : public simuavbase, public acsl::uav::aerofoil::simairfoil {
-private:
-    chrono::ChSystemNSC& mphysics;
-    std::string name;
-    std::string shapesdir;
-    std::shared_ptr<chrono::ChBodyAuxRef> InertialFrameNED;
-    chassisstruct chassis;
-    aerodynamicstruct aerodynamics;
-    std::array<propstruct, nop> props;
-    std::array<motorstruct, nop> motors;
-    std::vector<LinkData> links;
-    std::vector<std::shared_ptr<chrono::ChBodyAuxRef>> bodylist;
-    std::vector<std::shared_ptr<chrono::ChLinkBase>> linklist;
-};
-```
-
-### Platform layer
-
-The `simtailsitter` class is a concrete example of how to implement a platform by inheriting from the templated base class with `NOP = 4`.
-
-File:
-- `include/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.hpp`
-
-Example:
-
-```cpp
-#define NOP 4
-
-class simtailsitter : public acsl::uav::simuav<NOP> {
-public:
-    simtailsitter(chrono::ChSystemNSC& sys);
+        AddUAVToSystem();                    // always last
+    }
 
     void ConfigureTAILSITTERChassis();
     void ConfigureTAILSITTERProps();
@@ -274,575 +246,340 @@ public:
     void ConfigureTAILSITTERAerodynamics();
     void ConfigureTAILSITTERPayload();
 };
+
+} }
 ```
 
----
-
-## Setup workflow
-
-A new UAV class should be built by refactoring exported CAD values into a predictable setup sequence. The tailsitter constructor documents this order explicitly and serves as the reference implementation for new platforms.
-
-File:
-- `include/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.hpp`
-
-Constructor order:
-
-```cpp
-SetUAVPlatformName("tailsitter");
-SetupInertialNEDFrame();
-SetUAVShapesDir("../chrono-assets/models/tailsitter/tailsitter_shapes/");
-ConfigureTAILSITTERChassis();
-ConfigureTAILSITTERProps();
-ConfigureTAILSITTERLinks();
-ConfigureTAILSITTERMotors();
-ConfigureTAILSITTERAerodynamics();
-ConfigureTAILSITTERPayload();
-AddUAVToSystem();
-```
+The constructor is the whole recipe. Every function in it runs once, top to bottom, when the simulator starts.
 
 > [!IMPORTANT]
-> The order of these functions matters. The code comments in the tailsitter constructor explicitly warn that initialization depends on this sequence, especially for the inertial frame, shape directory, chassis, propellers, links, motors, and final system registration.
-
-### Why this flow is useful
-
-This pattern cleanly separates:
-- exported model values,
-- base API configuration hooks,
-- object creation,
-- physics-system registration.
-
-That separation is what makes the API reusable across different UAV geometries while still keeping the platform-specific code compact and readable.
+> **The order matters.** Propellers are attached to the chassis, links connect chassis and propellers, and motors sit on those links. Each step needs the one before it.
 
 ---
 
-## Asset import workflow
+## 2. Chassis
 
-After the Chrono SolidWorks export is generated, the object meshes and generated source files should be copied into a platform-specific asset folder. The tailsitter implementation then points the API to the shapes directory through `SetUAVShapesDir(...)`, and the derived setup functions reuse filenames such as `chassis.obj`, `propeller.obj`, and `box.obj` when creating Chrono visual and collision objects.
+Every part follows the same three-step pattern:
 
-Files:
-- `include/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.hpp`
-- `src/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.cpp`
-
-Example:
+1. Fill a struct with numbers.
+2. Hand each number to a `ConfigureUAV…` function.
+3. Call `InitiateUAV…` to build it.
 
 ```cpp
-SetUAVShapesDir("../chrono-assets/models/tailsitter/tailsitter_shapes/");
-```
-
-```cpp
-chassisproperties.visobjname = "chassis.obj";
-propproperties.visobjname = "propeller.obj";
-boxshape->SetFilename(this->GetUAVShapesDir() + "box.obj");
-```
-
-> [!NOTE]
-> In practice, the generated `tailsitter.cpp` and `tailsitter.h` from the SolidWorks plugin act as the source of truth for mass properties, COM offsets, link coordinates, and other hard-coded geometry values that are later migrated into the API setup functions.
-
----
-
-## Public API
-
-The public API is defined in the base interface and implemented in the templated class. It covers naming, system access, geometry access, state reporting, actuation, and aerodynamic updates.
-
-File:
-- `include/sim-uav/sim-uav.hpp`
-
-Key functions:
-
-- `SetUAVPlatformName(std::string name)`
-- `GetUAVPlatformName() const`
-- `getPhysicsSystem()`
-- `GetUAVShapesDir() const`
-- `GetPropCount()`
-- `GetInertialNEDFrame()`
-- `GetInertialNEDFrameAuxBody()`
-- `GetUAVChassis()`
-- `GetUAVAerodynamics()`
-- `GetUAVProp(size_t idx)`
-- `GetUAVMotor(size_t idx)`
-- `GetUAVBodyList()`
-- `GetUAVLinkList()`
-- `AddUAVToSystem()`
-- `GetUAVStateData()`
-- `GetUAVPropStateData(size_t idx)`
-- `SetActuator(size_t idx, double thrust, double torque, double rpm)`
-- `SetThrustSetPoint(size_t idx, double thrustSP)`
-- `SetControlInputAtCOM(double u1, double u2, double u3, double u4)`
-- `SetChassisDrag()`
-- `SetUAVTailSitterWingLiftDrag()`
-
-### Getter-based modularity
-
-One of the strongest design choices in this API is the direct getter-based access to simulation subsystems. The chassis, propellers, motors, aerodynamic state, body list, and link list can all be retrieved through explicit accessors, which makes debugging, logging, and platform customization straightforward without breaking the class structure.
-
-Example:
-
-```cpp
-virtual chassisstruct& GetUAVChassis() = 0;
-virtual aerodynamicstruct& GetUAVAerodynamics() = 0;
-virtual propstruct& GetUAVProp(size_t idx) = 0;
-virtual motorstruct& GetUAVMotor(size_t idx) = 0;
-virtual std::vector<std::shared_ptr<chrono::ChBodyAuxRef>>& GetUAVBodyList() = 0;
-virtual std::vector<std::shared_ptr<chrono::ChLinkBase>>& GetUAVLinkList() = 0;
-```
-
-File:
-- `include/sim-uav/sim-uav.hpp`
-
----
-
-## Protected setup API
-
-The protected API provides the actual hooks used by derived classes to refactor exported CAD data into simulation objects. These functions configure the chassis, propellers, motors, links, and aerodynamic properties before the final registration step.
-
-File:
-- `include/sim-uav/sim-uav.hpp`
-
-Representative examples:
-
-```cpp
-virtual void SetUAVShapesDir(std::string dir) = 0;
-virtual void SetupInertialNEDFrame() = 0;
-virtual void ConfigureUAVChassisInitPos(chrono::ChVector3d pos) = 0;
-virtual void ConfigureUAVChassisMass(double mass) = 0;
-virtual void ConfigureUAVChassisCOM(chrono::ChFrame<> COM) = 0;
-virtual void InitiateUAVChassis() = 0;
-virtual void ConfigureUAVPropInitPos(size_t idx, chrono::ChVector3d pos) = 0;
-virtual void ConfigureUAVMotorNorm2Newt(size_t idx, Eigen::VectorXd poly) = 0;
-virtual void InitiateUAVMotors() = 0;
-virtual void LinkUAVBodies(const std::vector<LinkData>& linkdatavec) = 0;
-virtual void ConfigureUAVTailSitterWingAeroCenters(
-    int wingid, int numcentersperwing, chrono::ChVector3d p1, chrono::ChVector3d p2) = 0;
-```
-
-> [!IMPORTANT]
-> The implementation consistently separates **configuration** from **initiation**. Values are configured first, then the corresponding `Initiate...` function creates the Chrono objects, and only after that are the bodies and links added to the physics system through `AddUAVToSystem()`.
-
----
-
-## Core setup steps
-
-### 1. Inertial NED frame
-
-The inertial NED frame is a required first step. The base implementation creates a fixed Chrono body at the world origin, rotates it into the NED convention, and immediately adds it to the physics system.
-
-File:
-- `src/sim-uav/sim-uav.tpp`
-
-Example:
-
-```cpp
-InertialFrameNED = chrono_types::make_shared<chrono::ChBodyAuxRef>();
-InertialFrameNED->SetName("ned-frame");
-InertialFrameNED->SetFixed(true);
-InertialFrameNED->SetPos(chrono::ChVector3d(0, 0, 0));
-InertialFrameNED->SetRot(shared::transformations::GetChronoOrientaitonFromNED());
-mphysics.Add(GetInertialNEDFrameAuxBody());
-```
-
-> [!WARNING]
-> The implementation notes explicitly state that this should be called before any other major UAV setup step because later transforms and state calculations depend on a valid inertial reference frame.
-
-### 2. Chassis creation
-
-The chassis is configured from exported values such as initial pose, mass, inertia, COM, visual mesh name, and collision geometry. The tailsitter example shows these values being assembled in a local struct and then passed into the base helper functions before calling `InitiateUAVChassis()`.
-
-File:
-- `src/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.cpp`
-
-Example:
-
-```cpp
-ConfigureUAVChassisInitPos(chassisproperties.initpos);
-ConfigureUAVChassisInitRot(chassisproperties.initrot);
-ConfigureUAVChassisMass(chassisproperties.mass);
-ConfigureUAVChassisInertiaXX(chassisproperties.InertiaXX);
-ConfigureUAVChassisInertiaXY(chassisproperties.InertiaXY);
-ConfigureUAVChassisCOM(chassisproperties.COM);
-ConfigureUAVChassisOBJName(chassisproperties.visobjname);
-ConfigureUAVChassisCollisionShapes(chassisproperties.collision);
-InitiateUAVChassis();
-```
-
-The base implementation of `InitiateUAVChassis()` also creates several important helper objects: the `biplaneframe` marker, the chassis drag frame, the chassis drag forces, and the center-of-mass thrust/torque inputs used by `SetControlInputAtCOM(...)`.
-
-File:
-- `src/sim-uav/sim-uav.tpp`
-
-Example:
-
-```cpp
-chassis.comthrust = chrono_types::make_shared<chrono::ChForce>();
-chassis.comMx = chrono_types::make_shared<chrono::ChForce>();
-chassis.comMy = chrono_types::make_shared<chrono::ChForce>();
-chassis.comMz = chrono_types::make_shared<chrono::ChForce>();
-```
-
-### 3. Propeller creation
-
-Each propeller is configured through per-propeller helper calls and then created through `InitiateUAVProps()`.
-
-File:
-- `src/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.cpp`
-
-Example:
-
-```cpp
-ConfigureUAVPropInitPos(1, propproperties.initpos);
-ConfigureUAVPropInitRot(1, propproperties.initrot);
-ConfigureUAVPropMass(1, propproperties.mass);
-ConfigureUAVPropInertiaXX(1, propproperties.InertiaXX);
-ConfigureUAVPropInertiaXY(1, propproperties.InertiaXY);
-ConfigureUAVPropCOM(1, propproperties.COM);
-ConfigureUAVPropOBJName(1, propproperties.visobjname);
-ConfigureUAVPropColor(1, propproperties.color);
-ConfigureUAVPropOpacity(1, propproperties.opacity);
-```
-
-The common implementation then creates the Chrono body, loads the propeller mesh from the shapes directory, optionally adds collisions, and stores the body for later registration.
-
-File:
-- `src/sim-uav/sim-uav.tpp`
-
-Example:
-
-```cpp
-props[idx].body = chrono_types::make_shared<chrono::ChBodyAuxRef>();
-props[idx].body->SetName("propeller" + std::to_string(idx + 1));
-bodylist.push_back(props[idx].body);
-```
-
-### 4. Link construction
-
-The link layer captures the mating relationships exported from CAD and rebuilds them as Chrono constraints. The tailsitter implementation populates a vector of `LinkData` variants using combinations of `Parallel`, `Generic`, and `DistanceZ` constraints between the chassis and each propeller.
-
-File:
-- `src/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.cpp`
-
-Example:
-
-```cpp
-linkdatavec.push_back(uavLinkProperty(
-    uavLinkType::Parallel, false, "Concentric1",
-    GetUAVChassis().body, GetUAVProp(1).body,
-    chrono::ChVector3d(...), chrono::ChVector3d(...),
-    chrono::ChVector3d(...), chrono::ChVector3d(...)));
-```
-
-The base implementation resolves each variant with `std::visit`, creates the corresponding Chrono link object, names it, and appends it to the internal `linklist`.
-
-File:
-- `src/sim-uav/sim-uav.tpp`
-
-Example:
-
-```cpp
-std::visit([&](const auto& prop) {
-    std::shared_ptr<chrono::ChLinkBase> link;
-    // create Parallel / Generic / DistanceZ / Orthogonal
-    linklist.push_back(link);
-}, linkdata);
-```
-
-### 5. Motor creation
-
-The motor setup is one of the main API conveniences. Instead of manually creating and wiring motor links and forces for every platform, the derived class only needs to provide spin direction, frame, polynomial fits, torque constant, and visualization scaler.
-
-Files:
-- `src/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.cpp`
-- `src/sim-uav/sim-uav.tpp`
-
-Example:
-
-```cpp
-ConfigureUAVMotorSpinDir(1, motorproperties.spindir);
-ConfigureUAVMotorFrame(1, motorproperties.frame);
-ConfigureUAVMotorNewt2Norm(1, motorproperties.newt2norm);
-ConfigureUAVMotorNorm2Newt(1, motorproperties.norm2newt);
-ConfigureUAVMotorNorm2RPS(1, motorproperties.norm2rps);
-ConfigureUAVMotorCt(1, motorproperties.ct);
-ConfigureUAVMotorRPSScaler(1, motorproperties.rpsscaler);
-InitiateUAVMotors();
-```
-
-The implementation automatically creates:
-- a rotational speed motor,
-- a constant speed function,
-- a thrust force applied to the chassis,
-- a back-torque force applied to the chassis.
-
-Example:
-
-```cpp
-motors[idx].motor  = chrono_types::make_shared<chrono::ChLinkMotorRotationSpeed>();
-motors[idx].speed  = chrono_types::make_shared<chrono::ChFunctionConst>();
-motors[idx].thrust = chrono_types::make_shared<chrono::ChForce>();
-motors[idx].torque = chrono_types::make_shared<chrono::ChForce>();
-```
-
-### 6. Aerodynamics
-
-The API also centralizes aerodynamic setup and runtime force application. In the tailsitter example, the platform defines chassis drag properties, air density, wing span/chord, and wing aerodynamic centers through base helper functions.
-
-File:
-- `src/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.cpp`
-
-Example:
-
-```cpp
-GetUAVAerodynamics().chassisdragcoefficient = 1.28;
-GetUAVAerodynamics().chassisbodysurfaceaera = 3.2126;
-GetUAVAerodynamics().airdensity = 1.228;
-GetUAVAerodynamics().aerofoilspan = 1.5;
-GetUAVAerodynamics().aerofoilchord = 0.2;
-
-ConfigureUAVTailSitterWingAeroCenters(
-    1, 10,
-    chrono::ChVector3d(0.22251642,  0.75 - 0.00011867, 0.01801629),
-    chrono::ChVector3d(0.22251642, -0.75 - 0.00011867, 0.01801629));
-```
-
-The common implementation then creates aerodynamic center markers and per-center lift/drag force objects attached to the chassis, which are later updated at runtime by `SetUAVTailSitterWingLiftDrag()`.
-
-File:
-- `src/sim-uav/sim-uav.tpp`
-
-Example:
-
-```cpp
-auto liftforce = chrono_types::make_shared<chrono::ChForce>();
-auto dragforce = chrono_types::make_shared<chrono::ChForce>();
-this->GetUAVChassis().body->AddForce(liftforce);
-this->GetUAVChassis().body->AddForce(dragforce);
-```
-
-### 7. Payloads
-
-Payload handling is another example of why the API is useful: a derived platform can attach extra rigid bodies and links without disturbing the common UAV setup pattern. The tailsitter adds a box payload, registers it in the internal body list, constrains it to the chassis, and also adds several free spheres directly to the physics system.
-
-File:
-- `src/sim-uav/sim-platforms/sim-tailsitter/sim-tailsitter.cpp`
-
-Example:
-
-```cpp
-this->GetUAVBodyList().push_back(box);
-this->LinkUAVBodies(linkdatavec);
-this->getPhysicsSystem().Add(sphereBody);
-this->getPhysicsSystem().Add(sphereBody1);
-this->getPhysicsSystem().Add(sphereBody2);
-this->getPhysicsSystem().Add(sphereBody3);
-```
-
-### 8. Final registration
-
-The last major setup step is `AddUAVToSystem()`. The common implementation iterates over the internally stored bodies and links and adds them to the Chrono system.
-
-File:
-- `src/sim-uav/sim-uav.tpp`
-
-Example:
-
-```cpp
-for (auto body : bodylist) {
-    if (body) mphysics.Add(body);
+void simtailsitter::ConfigureTAILSITTERChassis()
+{
+    _uav_::chassisstruct chassis_properties;                         // 1. a box to collect the numbers
+
+    chassis_properties.init_pos  = chrono::ChVector3d(-0.820174552834782, 0.138326409126481, 0.0275871680500605);
+    chassis_properties.init_rot  = chrono::ChQuaternion<>(1, 0, 0, 0);
+    chassis_properties.mass      = 1.54332953655354;                                            // [kg]
+    chassis_properties.InertiaXX = chrono::ChVector3d(0.151016870974707, 0.0512672876060956, 0.187965807814355);    // Ixx, Iyy, Izz
+    chassis_properties.InertiaXY = chrono::ChVector3d(-5.06412826018973e-07, 6.54535930503061e-06, 1.71490800154151e-06); // Ixy, Ixz, Iyz
+    chassis_properties.COM = chrono::ChFramed(chrono::ChVector3d(0.000260032975304549, 3.98043445694742e-05, 0.0115331100824462),
+                                              chrono::ChQuaternion<>(1, 0, 0, 0));    // centre of mass (= the autopilot location)
+    chassis_properties.vis_obj_name = "chassis.obj";                // mesh in the shapes folder
+
+    // One collision box (the tailsitter has several; repeat this block for each)
+    auto mat = chrono_types::make_shared<chrono::ChContactMaterialNSC>();
+    chrono::ChMatrix33<> mr;                                        // box orientation (rotation matrix)
+    mr(0,0)=1; mr(1,0)=0; mr(2,0)=0;
+    mr(0,1)=0; mr(1,1)=0; mr(2,1)=-1;
+    mr(0,2)=0; mr(1,2)=1; mr(2,2)=0;
+    chrono::ChVector3d pos(0.222750060533507, -6.86347572278478E-05, 0.0529997453814312);   // box centre
+    chrono::ChVector3d dim(0.06, 0.252699490762868, 1.5);                                    // box size
+    auto col = chrono_types::make_shared<chrono::ChCollisionShapeBox>(mat, dim);
+    chassis_properties.collision.emplace_back(col, chrono::ChFramed(pos, mr));
+
+    ConfigureUAVChassisInitPos(chassis_properties.init_pos);       // 2. hand the numbers over
+    ConfigureUAVChassisInitRot(chassis_properties.init_rot);
+    ConfigureUAVChassisMass(chassis_properties.mass);
+    ConfigureUAVChassisInertiaXX(chassis_properties.InertiaXX);
+    ConfigureUAVChassisInertiaXY(chassis_properties.InertiaXY);
+    ConfigureUAVChassisCOM(chassis_properties.COM);
+    ConfigureUAVChassisOBJName(chassis_properties.vis_obj_name);
+    ConfigureUAVChassisCollisionShapes(chassis_properties.collision);
+
+    InitiateUAVChassis();                                           // 3. build it
 }
+```
 
-for (auto link : linklist) {
-    if (link) mphysics.Add(link);
+**Where the numbers come from:** in the exported `tailsitter.cpp`, find the body that is your frame (here `frame_assembly_as_part_combined_w_collision_zones-1`). Then copy its `SetPos`, `SetRot`, `SetMass`, `SetInertiaXX/XY` and `SetFrameCOMToRef` values. The collision boxes come from the collision shapes you made in step 4 of the SolidWorks workflow.
+
+---
+
+## 3. Propellers
+
+The same pattern, once per propeller. Propellers are numbered **1 to NOP**, not from 0.
+
+```cpp
+void simtailsitter::ConfigureTAILSITTERProps()
+{
+    _uav_::propstruct prop_properties;
+
+    // ---- Propeller 1 ----
+    prop_properties.init_pos  = chrono::ChVector3d(-0.597424492301443, 0.397257774369087, -0.0472628319499406);
+    prop_properties.init_rot  = chrono::ChQuaternion<>(2.53545399382762e-15, 2.53545399382763e-15, -0.707106781186546, 0.707106781186549);
+    prop_properties.mass      = 0.0;      // the tailsitter zeroes it (exported value: 0.0231 kg)
+    prop_properties.InertiaXX = chrono::ChVector3d(0.000243481962218972, 2.00887421444941e-06, 0.000245256129385561);
+    prop_properties.InertiaXY = chrono::ChVector3d(1.27126215242116e-05, 1.25226930519482e-14, 8.53229755274596e-15);
+    prop_properties.COM = chrono::ChFramed(chrono::ChVector3d(-3.39798185223223e-09, -0.00151682657384863, 1.1268864500665e-09),
+                                           chrono::ChQuaternion<>(1, 0, 0, 0));
+    prop_properties.vis_obj_name = "propeller.obj";
+    prop_properties.color   = _uav_::_prop_color_::BLACK;
+    prop_properties.opacity = 0.4;
+
+    ConfigureUAVPropInitPos(1, prop_properties.init_pos);
+    ConfigureUAVPropInitRot(1, prop_properties.init_rot);
+    ConfigureUAVPropMass(1, prop_properties.mass);
+    ConfigureUAVPropInertiaXX(1, prop_properties.InertiaXX);
+    ConfigureUAVPropInertiaXY(1, prop_properties.InertiaXY);
+    ConfigureUAVPropCOM(1, prop_properties.COM);
+    ConfigureUAVPropOBJName(1, prop_properties.vis_obj_name);
+    ConfigureUAVPropColor(1, prop_properties.color);
+    ConfigureUAVPropOpacity(1, prop_properties.opacity);
+
+    // ---- Propellers 2, 3, 4: same block with their own numbers and index ----
+
+    InitiateUAVProps();
 }
 ```
 
 > [!WARNING]
-> `AddUAVToSystem()` should be called only after the chassis, props, links, motors, aerodynamics, and any payload-specific bodies or joints have been fully configured and initialized.
+> The export numbers bodies in the order SolidWorks lists them (`body_1` = `16x5.4-1`, `body_2` = `16x5.4-4`, …), which is **not** necessarily your motor numbering. Match propellers by **position** to the motor numbering your flight controller uses.
 
 ---
 
-## State access and logging
+## 4. Links (how the propellers attach)
 
-The API is built to support structured runtime inspection. Both the full UAV and each propeller expose their state through the `mstates` structure, which stores time, position, velocity, acceleration, Euler angles, quaternions, angular rates, forces, and torques in the NED/body frames.
-
-Files:
-- `include/sim-uav/sim-uav.hpp`
-- `src/sim-uav/sim-uav.tpp`
-
-Example:
+In SolidWorks you mated each propeller to its motor with a **Concentric** mate and a **Coincident** mate. Chrono represents each of those mates as **two** constraints, so each propeller gets four entries. Copy them straight from the export: search it for `Mate constraint: Concentric1`.
 
 ```cpp
-mstates GetUAVStateData() override;
-mstates GetUAVPropStateData(size_t idx) override;
-```
+void simtailsitter::ConfigureTAILSITTERLinks()
+{
+    std::vector<_uav_::LinkData> link_data_vec;     // the list of all constraints
 
-Logging is simplified by `SerializeStateData(...)`, which writes a CSV-compatible record in a fixed order.
+    // Concentric1: the propeller axis stays parallel to the motor axis ...
+    link_data_vec.push_back(_uav_::LinkProperty<_uav_::LinkType::Parallel>{
+        false, "Concentric1",                                   // flipped?, name
+        GetUAVChassis().body, GetUAVProp(1).body,               // body A, body B
+        chrono::ChVector3d(-0.597424492301444, 0.397257774369086, -0.0507628319499394),   // cA: point on A
+        chrono::ChVector3d(-0.597424492301443, 0.397257774369087, -0.0487628319499406),   // cB: point on B
+        chrono::ChVector3d(-3.50566874250047e-15, 5.22275672758959e-15, -1),              // dA: axis on A
+        chrono::ChVector3d(-7.17134684968812e-15, -3.49148133884311e-15, -1)              // dB: axis on B
+    });
+    // ... and on the same line (lock x and y translation; everything else free)
+    link_data_vec.push_back(_uav_::LinkProperty<_uav_::LinkType::Generic>{
+        "Concentric1", GetUAVChassis().body, GetUAVProp(1).body,
+        /* same cA, cB, dA, dB as above */
+        true, true, false, false, false, false                  // lock: x, y, z, rot-x, rot-y, rot-z
+    });
 
-File:
-- `include/sim-uav/sim-uav.hpp`
+    // Coincident1: the propeller sits on the motor face (zero distance along the axis) ...
+    link_data_vec.push_back(_uav_::LinkProperty<_uav_::LinkType::DistanceZ>{
+        "Coincident1", GetUAVChassis().body, GetUAVProp(1).body,
+        chrono::ChVector3d(-0.597424492301444, 0.397257774369086, -0.0457628319499394),   // cA
+        chrono::ChVector3d(-0.597424492301443, 0.397257774369087, -0.0457628319499406),   // cB
+        chrono::ChVector3d(7.17134684968812e-15, 3.49148133884311e-15, 1),                // dB
+        0.0                                                                               // distance
+    });
+    // ... with the faces parallel
+    link_data_vec.push_back(_uav_::LinkProperty<_uav_::LinkType::Parallel>{
+        true, "Coincident1", GetUAVChassis().body, GetUAVProp(1).body,
+        /* cA, cB, dA, dB from the export */
+    });
 
-Example:
+    // ---- Repeat for Concentric2/Coincident2 ... Concentric4/Coincident4 ----
 
-```cpp
-void SerializeStateData(std::ostringstream& oss) const {
-    oss << time << ","
-        << pos.x() << "," << pos.y() << "," << pos.z() << ","
-        << vel.x() << "," << vel.y() << "," << vel.z() << ","
-        << acc.x() << "," << acc.y() << "," << acc.z() << ","
-        << eul.x() << "," << eul.y() << "," << eul.z() << ","
-        << tauJ.x() << "," << tauJ.y() << "," << tauJ.z() << ",";
+    LinkUAVBodies(link_data_vec);                   // build all constraints at once
 }
 ```
 
-This is one of the reasons the API is advantageous for research code: it combines direct physical access with reusable logging and consistent state extraction routines.
+| Export line | Becomes |
+|---|---|
+| `ChLinkMateParallel ... Initialize(bodyA, bodyB, flip, cA, cB, dA, dB)` | `LinkProperty<LinkType::Parallel>{flip, name, A, B, cA, cB, dA, dB}` |
+| `ChLinkMateGeneric ... SetConstrainedCoords(x, y, z, rx, ry, rz)` | `LinkProperty<LinkType::Generic>{name, A, B, cA, cB, dA, dB, x, y, z, rx, ry, rz}` |
+| `ChLinkMateDistanceZ ... Initialize(..., cA, cB, dB)` + distance | `LinkProperty<LinkType::DistanceZ>{name, A, B, cA, cB, dB, distance}` |
+
+`Orthogonal` and `Fix` link types are also available (see `LinkType` in `include/sim-uav/sim-uav.hpp`).
 
 ---
 
-## Runtime control
+## 5. Motors
 
-The runtime control layer supports both low-level motor actuation and higher-level center-of-mass force/moment commands.
+Motors are what the controller drives. Each one needs:
 
-Files:
-- `include/sim-uav/sim-uav.hpp`
-- `src/sim-uav/sim-uav.tpp`
-
-Main interfaces:
-
-```cpp
-virtual void SetActuator(size_t idx, double thrust, double torque, double rpm) = 0;
-virtual void SetThrustSetPoint(size_t idx, double thrustSP) = 0;
-virtual void SetControlInputAtCOM(double u1, double u2, double u3, double u4) = 0;
-```
-
-The normalized-thrust path is especially useful because the API converts a single command into thrust, back-torque, and propeller speed using configured polynomials.
-
-Example:
+- a spin direction
+- a frame, at the motor marker from the export (`motor_1`, …)
+- three **polynomials** that convert between the normalized throttle command (0–1, as on a Pixhawk), thrust in newtons, and rotor speed
+- a torque constant
 
 ```cpp
-auto thrust = shared::compute::evaluatePolynomial(motors[idx - 1].norm2newt, thrustSP);
-auto torque = 0.15 * motors[idx - 1].ct * thrust;
-auto rps    = motors[idx - 1].rpsscaler *
-              shared::compute::evaluatePolynomial(motors[idx - 1].norm2rps, thrustSP);
+void simtailsitter::ConfigureTAILSITTERMotors()
+{
+    _uav_::motorstruct motor_properties;
 
-this->SetActuator(idx, thrust, torque, rps);
-```
+    motor_properties.ct         = 0.542418958461701;   // back-torque constant
+    motor_properties.rps_scaler = 0.15;                // visual propeller spin only
 
-> [!WARNING]
-> `SetThrustSetPoint()` requires the `norm2newt` and `norm2rps` polynomial vectors to be configured first. The implementation explicitly raises simulator errors when these are missing.
+    // TMotor F35A ESC + Velox V2808 1300Kv motor (8 coefficients, highest power first)
+    motor_properties.newt2norm = (Eigen::VectorXd(8) << 2.4591731397119028E-10, /* ... */ -0.012240927327923512).finished(); // thrust [N]   -> command [-]
+    motor_properties.norm2newt = (Eigen::VectorXd(8) << -1225.1452159827293,    /* ... */ 0.22158755108870978).finished();   // command [-] -> thrust [N]
+    motor_properties.norm2rps  = (Eigen::VectorXd(8) << -32359.819235086237,    /* ... */ -30.701497890560272).finished();   // command [-] -> rotor speed
 
----
+    // ---- Motor 1 ----
+    motor_properties.spin_dir = _uav_::_motor_dir_::CCW;
+    motor_properties.frame = chrono::ChFramed(chrono::ChVector3d(-0.597424492301397, 0.397257774369148, -0.0457628319499394),
+                                              chrono::ChQuaternion<>(1, 0, 0, 0));
+    ConfigureUAVMotorSpinDir(1, motor_properties.spin_dir);
+    ConfigureUAVMotorFrame(1, motor_properties.frame);
+    ConfigureUAVMotorNewt2Norm(1, motor_properties.newt2norm);
+    ConfigureUAVMotorNorm2Newt(1, motor_properties.norm2newt);
+    ConfigureUAVMotorNorm2RPS(1, motor_properties.norm2rps);
+    ConfigureUAVMotorCt(1, motor_properties.ct);
+    ConfigureUAVMotorRPSScaler(1, motor_properties.rps_scaler);
 
-## Indexing convention
+    // ---- Motors 2 (CCW), 3 (CW), 4 (CW): same block ----
 
-The API uses **1-based indexing** for propellers and motors, even though the underlying arrays are zero-based.
-
-File:
-- `src/sim-uav/sim-uav.tpp`
-
-Example:
-
-```cpp
-if (idx == 0 || idx > nop) {
-    std::ostringstream oss;
-    oss << "SIMUAV PROPELLER INDEX OUT OF RANGE. VALID RANGE IS 1 TO "
-        << nop << ", REQUESTED " << idx;
-    message::SIMULATOR_ERROR(oss.str());
+    InitiateUAVMotors();
 }
 ```
 
-> [!WARNING]
-> Always pass indices in the range `1..NOP`. Passing `0` or an out-of-range index triggers the error path in `CheckUAVPropRequest(...)`.
+### 📈 Getting the motor polynomials: `matlab-scripts/motor-thrust-polynomial/`
+
+The polynomials come from thrust-stand data for **your** motor and propeller combination. The MATLAB script `motor_thrust_polynomial.m` fits them for you:
+
+1. Record four thrust-stand runs from a full battery: 0.05 → 1.0 normalized throttle in steps of 0.05, then 1.0 → 0.05, then both again. The full procedure is in the script's header.
+2. Save them as an `.xlsx` workbook with four sheets in `data/`, following the format of the example files (`velox_v2808_1300kv.xlsx` and its `_rpm.xlsx` companion).
+3. In the script, uncomment or add your motor's file name `F` and propeller diameter `parameters.D`, then run it.
+4. Open `output/<motor>/<motor>_calibration.json` and copy the values across:
+
+| JSON key | Goes into |
+|---|---|
+| `normalized_thrust_to_thrust_polynomial` | `motor_properties.norm2newt` |
+| `thrust_to_normalized_thrust_polynomial` | `motor_properties.newt2norm` (and the controller's thrust polynomial, see [How to Add a Controller](How-to-Add-a-Controller)) |
+| `normalized_thrust_to_rps_polynomial` | `motor_properties.norm2rps` |
+| `estimated_Ct` | `motor_properties.ct` |
 
 ---
 
-## Important implementation notes
+## 6. Aerodynamics (optional)
 
-### Use the exported CAD values directly
-
-The tailsitter setup code is written around explicit numerical values for:
-- initial positions,
-- initial orientations,
-- masses,
-- inertias,
-- COM frames,
-- collision shapes,
-- motor frames,
-- mate-link coordinates,
-- aerodynamic-center endpoints.
-
-This is exactly why the Chrono SolidWorks export is useful: once the export instructions have been followed correctly, the generated values can be transferred into the API with minimal interpretation and much less manual modeling effort.
-
-### The API manages repeated simulation features
-
-The base implementation already handles:
-- inertial NED frame creation,
-- chassis creation,
-- propeller creation,
-- motor creation,
-- aerodynamic markers and forces,
-- link creation,
-- body/link registration,
-- runtime force and torque application,
-- state extraction and logging.
-
-That saves a large amount of repeated setup code in each new UAV class and makes the simulation stack more uniform across platforms.
-
-### The API is modular by design
-
-The API is organized around getter functions and small setup hooks rather than one large platform-specific monolith. That makes it easier to:
-- inspect and tune individual subsystems,
-- attach platform-specific payloads,
-- swap motor and aerodynamic data,
-- extend a platform without changing the common infrastructure.
-
----
-
-## Common warnings
-
-> [!IMPORTANT]
-> Follow the constructor setup order used by `simtailsitter`; the source comments explicitly state that the order matters.
-
-> [!WARNING]
-> Call `SetupInertialNEDFrame()` before any state-dependent or transform-dependent setup step.
-
-> [!WARNING]
-> Configure all chassis, propeller, and motor values before calling `InitiateUAVChassis()`, `InitiateUAVProps()`, and `InitiateUAVMotors()`.
-
-> [!WARNING]
-> `AddUAVToSystem()` should be the final registration step after all bodies and links have been prepared.
-
-> [!WARNING]
-> Propeller and motor access is 1-based, not 0-based.
-
-> [!WARNING]
-> `SetThrustSetPoint()` requires valid motor polynomial fits; missing fit vectors trigger simulator errors.
-
----
-
-## Minimal pattern for a new platform
-
-A new platform should follow the same structure as the tailsitter: inherit from `simuav<nop>`, set the name and shapes directory, refactor exported CAD values into setup functions, then register the full UAV with the Chrono system.
-
-Example:
+Aerodynamics are split into **chassis drag** (one per UAV) and any number of named **aerodynamic surfaces** (wings, stabilizers, …). A multicopter without wings can skip this function and use `AirFoilType::NONE` in the constructor.
 
 ```cpp
-class simmyuav : public acsl::uav::simuav<NOP> {
-public:
-    simmyuav(chrono::ChSystemNSC& sys)
-        : acsl::uav::simuav<NOP>(sys, acsl::uav::aerofoil::AirFoilType::NONE) {
+void simtailsitter::ConfigureTAILSITTERAerodynamics()
+{
+    // Chassis drag (treated as a flat plate)
+    GetUAVChassisAerodynamics().air_density = 1.228;
+    GetUAVChassisAerodynamics().chassis_drag_coefficient = 1.28;
+    GetUAVChassisAerodynamics().chassis_body_surface_aera = 3.2126;   // top-view area
 
-        SetUAVPlatformName("my-uav");
-        SetupInertialNEDFrame();
-        SetUAVShapesDir("../chrono-assets/models/my-uav/my-uav_shapes/");
+    std::vector<::_acsl_::_uav_::aerodynamicsurfacestruct> aerofoils;
+    ::_acsl_::_uav_::aerodynamicsurfacestruct aerofoil;
 
-        ConfigureMYUAVChassis();
-        ConfigureMYUAVProps();
-        ConfigureMYUAVLinks();
-        ConfigureMYUAVMotors();
-        ConfigureMYUAVAerodynamics();
-        ConfigureMYUAVPayload();
+    // Properties shared by both wings
+    aerofoil.air_density    = 1.228;
+    aerofoil.aerofoil_span  = 1.50;
+    aerofoil.aerofoil_chord = 0.2;
+    aerofoil.q_relative     = chrono::QuatFromAngleY(chrono::CH_PI_2);  // surface orientation wrt body NED
+    aerofoil.lift_force_relative_vector = chrono::ChVector3d(-1, 0, 0); // lift acts along -X body
+    aerofoil.drag_force_relative_vector = chrono::ChVector3d(0, 0, 1);  // drag acts along +Z body
+    aerofoil.num_of_aero_centers = 10;                                  // force points along the span
 
-        AddUAVToSystem();
-    }
-};
+    aerofoil.name = "lower_wing";
+    aerofoil.p1 = chrono::ChVector3d(0.22251642,  0.75 + 0.00011867, 0.01801629);   // quarter-chord line, end 1
+    aerofoil.p2 = chrono::ChVector3d(0.22251642, -0.75 + 0.00011867, 0.01801629);   // quarter-chord line, end 2
+    aerofoils.push_back(aerofoil);
+
+    aerofoil.name = "upper_wing";
+    aerofoil.p1 = chrono::ChVector3d(-0.22251642,  0.75 + 0.00011867, 0.01801629);
+    aerofoil.p2 = chrono::ChVector3d(-0.22251642, -0.75 + 0.00011867, 0.01801629);
+    aerofoils.push_back(aerofoil);
+
+    // ... right_stabilizer and left_stabilizer follow the same pattern ...
+
+    ConfigureUAVAeroSurfaces(aerofoils);
+}
 ```
+
+The forces are applied every step only when **Chassis Drag** / **Wing Aero** are enabled on the GUI's Simulator settings tab (`aerodynamics:` in `sim-config.yaml`).
+
+---
+
+## 7. Payload (optional)
+
+`ConfigureTAILSITTERPayload()` shows how to attach extra bodies: a box fixed to the chassis plus loose balls inside it. It creates each body with plain Chrono calls (`SetPos`, `SetMass`, …), registers it with `GetUAVBodyList().push_back(box)`, and joins it with `LinkUAVBodies(...)`. It is commented out in the constructor. Uncomment the call to fly with the payload.
+
+---
+
+## What the base class does for you
+
+You only fill in numbers. The shared code in `include/sim-uav/sim-uav.hpp` and `src/sim-uav/sim-uav.tpp` handles the rest:
+
+| Function | What it does |
+|---|---|
+| `InitiateUAVChassis()` / `InitiateUAVProps()` | Creates the Chrono bodies, meshes and collision shapes. |
+| `LinkUAVBodies()` | Turns every `LinkProperty` into a Chrono constraint. |
+| `InitiateUAVMotors()` | Creates the motor joint and the thrust and back-torque forces on the chassis. |
+| `AddUAVToSystem()` | Adds every body and link to the physics engine. |
+| `SetThrustSetPoint(i, cmd)` | Each step, turns the controller's normalized command into thrust, torque and spin, using your polynomials. |
+| `GetUAVStateData()` | Position, velocity, attitude and rates in NED, for the controller and the logs. |
+
+---
+
+# ➕ Adding Your Own UAV
+
+With the tailsitter as the template (`myuav` is the example name below):
+
+**1. Export and copy the assets.** Follow Part 1 above. Then put the meshes in `chrono-assets/models/myuav/myuav_shapes/` and keep the generated `.cpp`/`.h` next to them for reference.
+
+**2. Copy the tailsitter files and rename them.**
+
+```text
+include/sim-uav/sim-platforms/sim-myuav/sim-myuav.hpp      <- from sim-tailsitter.hpp
+src/sim-uav/sim-platforms/sim-myuav/sim-myuav.cpp          <- from sim-tailsitter.cpp
+```
+
+Rename the namespace (`_tailsitter_` → `_myuav_`), the class (`simtailsitter` → `simmyuav`), the include guard, and the `ConfigureTAILSITTER…` functions. Set `NOP`, the platform name, and the shapes directory. Use `AirFoilType::NONE` if there are no wings.
+
+**3. Fill in the numbers** for the chassis, propellers, links and motors from the export (sections 2–5), and the motor polynomials from the MATLAB script.
+
+**4. Register the platform.**
+
+- **`include/sim-uav/sim-platforms/sim-platforms.hpp`:**
+
+  ```cpp
+  #include "sim-myuav.hpp"                                    // a) include
+
+  bool myuav{};                                               // b) flag in struct platforms (name = YAML key)
+
+  {"myuav", myuav},                                           // c) entry in asVectorRef()
+
+  else if (active == "myuav") {                               // d) branch in createSelectedUAV()
+      _message_::SIMULATOR_INFO("[SIMBRG]: ATTACHING MYUAV TO THE PHYSICS SYSTEM");
+      return std::unique_ptr< ::_acsl_::_uav_::simuavbase >( new ::_acsl_::_myuav_::simmyuav(sys) );
+  }
+  ```
+
+- **`CMakeLists.txt`:**
+
+  ```cmake
+  include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include/sim-uav/sim-platforms/sim-myuav)
+  include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include/sim-uav/sim-platforms/sim-myuav/controllers)
+  # ...and in the source list:
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/sim-uav/sim-platforms/sim-myuav/sim-myuav.cpp
+  ```
+
+- **`config/sim-config.yaml`:** add `myuav: false` under `platform:`.
+
+- **`sim-bridge.cpp`:** only needed if your platform requires special handling at runtime.
+
+**5. Add a controller.** A platform cannot fly without one. Follow [How to Add a Controller](How-to-Add-a-Controller).
+
+**6. Build and fly.** In the GUI, click **Build**, then pick `myuav` and its controller on the **Settings → Simulator** tab, and click **Run** (see [How to Use the Simulator](How-to-Use-the-Simulator)).
+
+> [!TIP]
+> If the UAV falls apart or jitters at startup, check the links first: a missing or flipped constraint is the most common mistake. Turning on `render_all_COG_frames` and `render_prop_frames` (Visualization tab) helps you spot misplaced bodies.
 
 ---
 

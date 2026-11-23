@@ -10,6 +10,40 @@
 
 
 ### 2026
+- **November 2026**
+
+    [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator) now supports Software-in-the-Loop (SIL) and Hardware-in-the-Loop (HIL) simulations through a lockstep protocol with the [ACSL Flight Stack](https://github.com/andrealaffly/ACSL-flightstack-winged), including motor-failure emulation in SIL.
+
+    A hybrid nonlinear model predictive controller (NMPC + hybrid MRAC) has been added for the quadcopter UAV.
+
+    The legacy `installer.sh` bash installer has been retired in favor of `installer.py`.
+
+
+- **October 2026**
+
+    A nonlinear model predictive controller (NMPC) has been added for the quadcopter UAV.
+
+    A genetic algorithm (GA) module has been added for automatic tuning of control-system gains, available from the Control Panel GUI.
+
+
+- **September 2026**
+
+    [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator) now includes a graphical Control Panel (`scripts/gui.py`) to build, configure, and run the simulator, and to save and load complete configurations as *missions*.
+
+    A new graphical, Python-based installer (`installer.py`) sets up all dependencies and compiles Project Chrono.
+
+    A wrapper mode runs batches of simulations concurrently, and the UAV starting position can now be set to the origin, a custom point, or a random point inside a geofence.
+
+
+- **August 2026**
+
+    [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator) now supports control system simulation for the eight-rotor X8 UAV.
+
+    The aerodynamics module has been overhauled to support any number of named aerodynamic surfaces (wings, stabilizers, …) per UAV.
+
+    A geometric MRAC controller with a non-adaptive EBCI has been added for the quadcopter UAV.
+
+
 - **July 2026**
   
     [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator) now supports control system simulation for a 7" quadcopter.
@@ -20,12 +54,12 @@
 
     A new target-fps parameter significantly improves visualization performance.
 
-    A real-time simulation throttle flag has been added, greatly accelerating both numerical simulation and visualization.
+    Simulation speed has been greatly improved, and a real-time throttle flag has been added to pace the simulation at real time when needed (e.g., for SIL/HIL).
 
 
 - **June 2026**
   
-    [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator) now supports control system simulation for a tailsitter VTOL UAV - similar to the QRBP with larger wings and stablizers for lateral stability in forward flight.
+    [`acsl-chrono-simulator`](https://github.com/andrealaffly/acsl-chrono-simulator) now supports control system simulation for a tailsitter VTOL UAV - similar to the QRBP with larger wings and stabilizers for lateral stability in forward flight.
 
     A Geometric Adaptive Control Framework on SO(3) has been added for the tailsitter UAV, enabling unified full-envelope trajectory tracking of position and attitude.
 
