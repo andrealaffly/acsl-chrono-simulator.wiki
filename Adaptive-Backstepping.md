@@ -122,8 +122,10 @@ Since $\Lambda$ and $K$ are positive diagonal, both errors dissipate energy. Und
 Specify a positive diagonal $M\in\mathbb R^{m\times m}$ and $s_{\max}>0$. The constrained design starts with $s(t_0)$ in the open ellipsoid
 
 $$
-\mathcal S^\circ=\{s\in\mathbb R^m:s^\top M s<s_{\max}^2\},
-\qquad H(s)=s_{\max}^2-s^\top M s .
+\mathcal{S}^{\circ}
+=\lbrace s\in\mathbb{R}^{m}:s^\top M s \lt s_{\max}^{2}\rbrace,
+\qquad
+H(s)=s_{\max}^{2}-s^\top M s.
 $$
 
 It seeks $H(s(t))>0$ throughout the transient as well as convergence in the nominal case. Along coordinate $i$, the allowable magnitude is $s_{\max}/\sqrt{M_{ii}}$ when the other components vanish. In $\zeta$ coordinates, this ellipsoid is centered at the moving virtual command $\alpha(t,x(t))$.
