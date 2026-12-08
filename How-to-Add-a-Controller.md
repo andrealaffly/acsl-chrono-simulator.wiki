@@ -8,10 +8,20 @@ src/sim-uav/sim-platforms/sim-<platform>/controllers/<controller>/<controller>-<
 chrono-assets/parameters/<platform>/<CONTROLLER>/gains_<CONTROLLER>.json
 ```
 
-This page dissects a working controller, **MRAC Geometric on the medium quadcopter** (`quadm`, controller key `mrac_geometric`), and then shows how to add your own. Every platform has an `mrac-geometric` controller with the same structure, so this applies to all of them.
+This page dissects **MRAC Geometric on the medium quadcopter** (`quadm`, controller key `mrac_geometric`), then shows how to add your own controller. Each platform has a geometric MRAC implementation. For the control equations and signal paths, see [Structure of the UAV Control Systems](Structure-of-the-UAV-Control-Systems).
+
+Choose the procedure that matches the transfer:
+
+| Task | Procedure |
+|---|---|
+| Add a native simulator law or a separately selectable copy | Follow the class walkthrough and [registration steps](#adding-your-own-controller) below. |
+| Adapt a native controller to another simulated UAV | Start with [Port between simulator platforms](#port-between-simulator-platforms), then use the same registration steps. |
+| Transfer a native controller to ACSL Flight Stack | Prepare the [donor handoff](#prepare-a-controller-for-flight-stack-transfer), then follow [Porting a controller from the Chrono simulator](https://github.com/andrealaffly/ACSL-flightstack-winged/wiki/Porting-a-Controller-from-the-Chrono-Simulator) in the receiving wiki. |
+
+The transfer additions are checked against simulator revision `41dc8b09e2021092e33547b55f7c702fa54ffe35` and flight-stack revision `60493176743d11c6d3ac034a22b61492efa8699e`. Sections 1–6 illustrate the existing geometric MRAC interface; their equations, state count and gains are example-specific. The porting and handoff procedures apply to any controller. Existing snippets remain shortened teaching examples; use the pinned implementation when constructing a build. A registered native controller does not establish a corresponding flight-stack implementation. Companion wiki links name the prepared pages at their intended GitHub addresses; publication is separate.
 
 > [!NOTE]
-> **Coordinate convention: NED.** Everything in the simulator uses *North-East-Down* axes: `x` points forward (north), `y` points right (east), and `z` points **down**. A UAV 1 m above the ground is at `z = -1`, and thrust acts along the body's `-z` axis.
+> The controller receives position and linear velocity in North–East–Down (NED). It receives attitude relative to NED and angular rates in the selected local frame. For frame selection, units, and the time associated with each sample, see [Coordinate Frames, Units, and Timing](Coordinate-Frames-Units-and-Timing).
 
 > [!TIP]
 > Read [How to Set Up a New UAV](How-to-Set-Up-A-New-UAV) first if C++ syntax like `_acsl_::_quadm_::` or `chrono::ChVector3d` is new to you. It has a short primer.
@@ -20,18 +30,11 @@ This page dissects a working controller, **MRAC Geometric on the medium quadcopt
 
 ## How a controller is called
 
-On every simulator step, `sim-bridge` makes the same three calls on the selected controller:
+In MIL with local control enabled, `sim-bridge` advances physics, then calls `update()` and `run()` on the selected controller. In the ordinary motor interface, the bridge reads the motor commands and applies them for the next physics interval. See [Simulator Architecture and Execution Flow](Simulator-Architecture-and-Execution-Flow).
 
-```text
-          ┌──────────────── every step ───────────────┐
- startup  │                                           │
- init()   │ update(t, position, velocity, attitude…)  │  ← sim-bridge gives you the UAV state
-          │ run(dt)                                   │  ← you compute the control law
-          │ get_t1() … get_t8()                       │  ← sim-bridge reads your motor commands (0–1)
-          └───────────────────────────────────────────┘
-```
+After startup initialization, each local control step calls `update(...)`, then `run(dt)`, then reads the active `get_t1()` through `get_t8()` channels. Record the state/reference sample and the output phase when comparing this route with an external controller.
 
-All controllers inherit from `controller_base` (`include/sim-utilities/sim-control-base.hpp`). It stores the trajectory (`m_traj`), the logger, and `control_input`, the eight normalized motor commands that `get_t1()`…`get_t8()` return. The simulator turns those commands into thrust using the motor polynomials of the platform.
+Local controllers inherit from `controller_base` (`include/sim-utilities/sim-control-base.hpp`). It holds references to the trajectory (`m_traj`) and logger, and stores up to eight normalized motor commands in `control_input`. The bridge reads the channels for the platform's motors and applies the platform's motor calibration.
 
 ---
 
@@ -172,7 +175,7 @@ void mrac_geometric::read_params(const std::string& jsonFile)
 ```
 
 > [!TIP]
-> If you keep this `{scaling_coef, matrix}` layout and the folder naming below, the GUI's **Gains** tab can edit your gains and the **Genetic Algorithm** page can tune them without any extra work.
+> Use this `{scaling_coef, matrix}` layout and the folder naming below for the GUI's **Gains** tab. To tune the controller with the genetic algorithm, map its logged signals in [Logging](#6-logging). See [Stored and effective gains](Controller-Parameters-and-Gain-Tuning#stored-and-effective-gains).
 
 ---
 
@@ -222,7 +225,7 @@ void mrac_geometric::run(const double time_step_rk4_)
 }
 ```
 
-**The final step is the one that matters to the simulator.** It fills `control_input`:
+**The allocation and normalization step fills the commands consumed by the bridge.** It writes `control_input`:
 
 ```cpp
 void mrac_geometric::compute_normalized_thrusts()
@@ -248,11 +251,13 @@ void mrac_geometric::compute_normalized_thrusts()
 > - **`NSI`** is the length of that list. Count every number: a 3×1 vector adds 3, a 6×3 matrix adds 18. In MRAC Geometric they add up to 111.
 > - **`model()`** packs your derivatives into `dy`, one quantity after another.
 > - **`assign_from_rk4()`** unpacks the new values from `y` back into named variables, **in the same order**.
-> - **`rk4.do_step(...)`** in `run()` advances everything by one time step with a 4th-order Runge-Kutta method.
+> - **`rk4.do_step(...)`** in `run()` advances the stored controller states by one time step with the RK4 stepper.
 >
-> If `NSI` or the order is wrong, values end up in the wrong variables. That is the most common bug when writing a new controller. If your controller has nothing to integrate (for example a plain PD controller), you can skip all of this.
+> If `NSI` or the order is wrong, values can end up in the wrong variables. If your controller has nothing to integrate (for example a plain PD controller), this state storage is unnecessary.
 
-Anything with a time derivative goes through one RK4 integrator: integral errors, reference models, adaptive gains and filters. `model()` packs the derivatives into `dy`, and `assign_from_rk4()` unpacks the integrated values from `y`. Both must list the members **in the same order**, and `NSI` must equal the total number of scalars.
+For the integrated states in this example, `model()` packs derivatives computed earlier in `run()` into `dy`. `assign_from_rk4()` unpacks the integrated values from `y`. Both must list the members **in the same order**, and `NSI` must equal the total number of scalars.
+
+When adding a state, record its shape, offset, initialization, derivative and reset condition. Initialization based on the first measured error must update both the named member and its packed values. Check that every derivative slot is written. The cached-derivative callback in this example does not reevaluate the feedback dynamics at each intermediate RK4 state; changing that behavior is a separate numerical change to compare explicitly.
 
 ```cpp
 void mrac_geometric::model(const _control_::rk4_array<double, NSI>& y, _control_::rk4_array<double, NSI>& dy, double t)
@@ -297,18 +302,35 @@ void mrac_geometric::LogData()                 // one value per column, same ord
 }
 ```
 
-Logs are written under `sim-log/`. The **Genetic Algorithm** page reads them, so to be GA-tunable your log needs the columns named in `config/ga-config.yaml`:
+Logs are written under `sim-log/`. For GA tuning, match the `columns` settings in `config/ga-config.yaml` to the controller log header. The shipped template expects these names.
 
 - `Controller Time [s]`
 - `Error in x [m]`, `Error in y [m]`, `Error in z [m]`
 - `Error in vx [m/s]`, `Error in vy [m/s]`, `Error in vz [m/s]`
 - `Normalized Thrust 1 [-]` … `Normalized Thrust N [-]`
 
+Map position error in metres, velocity error in m/s, and dimensionless commands for all active motors. Confirm whether the error channels measure tracking of the user trajectory or of an internal reference model before choosing the signals for tuning. For the template objectives and log locations, see [Understand what the tuner scores](Controller-Parameters-and-Gain-Tuning#understand-what-the-tuner-scores) and [Find the run and choose the log](Reading-and-Preserving-Simulation-Results#find-the-run-and-choose-the-log).
+
 ---
+
+## Port between simulator platforms
+
+A controller port reuses a law with an explicitly revised plant and interface contract. Identify the source and destination platform, controller key and commit before making the copy. Keep a runnable source-platform baseline and document the destination's nominal parameters separately from the physical Chrono plant.
+
+| Boundary | Decision required before transferring the law |
+|---|---|
+| State and physical point | Check axes, quaternion order, angular-rate representation, and the physical points associated with position and velocity. NED coordinates alone do not make two state interfaces equivalent. Use [Frames, units, and timing](Coordinate-Frames-Units-and-Timing#position-and-velocity-refer-to-physical-points). |
+| Reference and memory | Confirm the required trajectory derivatives, time origin, filters, reference-model initialization and resets. Preserve the packed-state order or record a deliberate mapping. |
+| Plant and regressors | Reconcile nominal mass, inertia, aerodynamic terms and uncertainty parameterization; assess whether the method's matching assumptions still apply. Copying a controller does not change the simulated plant. |
+| Actuator realization | Rebuild the mixer for the destination motor geometry/order, spin directions, thrust limits and calibration. A four-motor QUADM allocation is not an eight-motor X8 allocation. |
+
+First verify the copied algorithm on the original platform under identical inputs and tuning. Then adapt the destination parameters and compare it against a destination baseline. A changed plant need not reproduce the original aircraft's trajectory. Keep tuning, numerical-method changes and repairs identifiable so that each observed difference has an explanation. Use [Contributing to the simulator](Contributing-to-the-Simulator#submit-evidence-of-improvement) for the comparison evidence and [How to Set Up a New UAV](How-to-Set-Up-A-New-UAV) if the destination plant is new.
+
+<a id="adding-your-own-controller"></a>
 
 # ➕ Adding Your Own Controller
 
-Example: a controller `my_ctrl` on `quadm`. For another platform, swap in `qrbp`, `tailsitter`, `x8`, or your own.
+The steps below register a copy of QUADM's geometric MRAC as `my_ctrl`. For another platform, start from a controller implemented for that platform. For a new airframe, define the controller's nominal mass and inertia and supply a gains file that its parameter reader accepts. In either case, check the state frame, the reference channels, and the outputs expected by the bridge. Match the number and order of motor commands, the thrust limits, and the calibration. For a controller that allocates collective thrust and moments to motors, also check the mixer against the rotor geometry and spin directions. [Controllers per platform](Supported-Platforms-and-Controllers#controllers-per-platform) · [Using the reference in a controller](Trajectory-Modules#using-the-reference-in-a-controller) · [Where to make a change](Simulator-Architecture-and-Execution-Flow#where-to-make-a-change).
 
 **1. Copy `mrac-geometric` and rename it.**
 
@@ -329,7 +351,7 @@ In both C++ files, rename:
 | gains path in `init()` | `.../quadm/MY_CTRL/gains_MY_CTRL.json` |
 | `"MRAC_GEOMETRIC"` in `InitiateLogging()` | `"MY_CTRL"` |
 
-Build and run it once unchanged. Then replace the algorithm (the `compute_*` functions, the structs, `NSI` and the gains) with your own.
+Keep the copied control law and gains for the first run so you can verify the new registration independently.
 
 > [!IMPORTANT]
 > The gains folder must be the YAML key in UPPER CASE (`my_ctrl` → `MY_CTRL/gains_MY_CTRL.json`). That is where the GUI's Gains tab and the GA page look for it.
@@ -360,7 +382,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include/sim-uav/sim-platforms/si
    ${CMAKE_CURRENT_SOURCE_DIR}/src/sim-uav/sim-platforms/sim-quadm/controllers/my-ctrl/my-ctrl-quadm.cpp
 ```
 
-**4. Add it to `config/sim-config.yaml`:**
+**4. Add the controller key to the active `config/sim-config.yaml` and any saved mission you plan to load.** Add `my_ctrl: false` under the existing QUADM controller group so the GUI can select it.
 
 ```yaml
 controller:
@@ -368,13 +390,32 @@ controller:
     my_ctrl: false
 ```
 
-**5. Build and fly.** In the GUI:
+**5. Verify the copied controller.** Use a QUADM mission with MIL and ordinary motor actuation. Run the original controller to establish a baseline if you need one, then verify the copy under the same mission settings.
 
 1. Click **Simulator → Build**.
 2. On **Settings → Simulator**, select `my_ctrl` (it now appears under the quadm controllers).
-3. Click **Run**.
+3. Click **Run** with `my_ctrl` selected. Check the selected controller in the console and confirm the `MY_CTRL` log and gains copy. Check that its motor channels and simulated-time coverage match the baseline. [Find the run and choose the log](Reading-and-Preserving-Simulation-Results#find-the-run-and-choose-the-log) · [Check that the run covers the intended interval](Reading-and-Preserving-Simulation-Results#check-that-the-run-covers-the-intended-interval).
+
+**6. Implement the new control law.** Update the `compute_*` functions, controller state storage, `NSI` if it changes, gains, and diagnostic fields together. Rebuild and repeat the single-flight checks before running a batch.
 
 You can edit its gains on the **Gains** tab. See [How to Use the Simulator](How-to-Use-the-Simulator).
 
 > [!WARNING]
 > Exactly one controller can be enabled, and it must belong to the selected platform. Otherwise the simulator reports an error at startup.
+
+## Prepare a controller for flight-stack transfer
+
+The following steps apply to any control system. Ordinary QUADM geometric MRAC (`mrac_geometric`) is the example because it already exists in both the simulator and flight stack at the pinned revisions. The receiving [flight-stack porting guide](https://github.com/andrealaffly/ACSL-flightstack-winged/wiki/Porting-a-Controller-from-the-Chrono-Simulator) maps those existing files and explains target adapters. Keep method-specific equations and state dimensions on their control-system pages, and use each repository's own registration procedure.
+
+1. **Pin and extract.** Record the donor commit, platform/key, header, source, complete gains file and license. Include the immediate helper dependencies or identify equivalent target implementations. Keep file hashes and a manifest. Extracting those files does not create a standalone application.
+2. **Isolate the mathematical change.** Compare the donor with its native baseline, then compare that baseline with the receiving implementation. A diff between two simulator controllers is not a flight-stack patch. Preserve a record of inherited behavior and any separately deferred corrections.
+3. **Capture a reproducible donor case.** Preserve mission, trajectory, initial condition, physical plant, nominal controller parameters, effective gains, step size, frame selection and actuation mode. Use ordinary motor actuation for a comparison with the flight-stack lockstep route; `Treat As Rigid Body` bypasses that actuator path. Follow [the run archive checklist](Reading-and-Preserving-Simulation-Results#preserve-a-run-that-someone-else-can-repeat).
+4. **Specify the comparison boundary.** Supply matching state/reference samples and initialized controller memory when available, with fields for requested force/moment, allocated and limited thrust, and normalized command. Record the evaluation phase and precision. Standard controller logs alone may omit internal state or full replay precision; identify any required instrumentation instead of claiming exact replay.
+5. **Hand off the receiving work.** State the proposed target class and peer key, required adapters, changed equations and pending checks. The target implementation must exist before selecting its key in a [SIL/HIL experiment](SIL-and-HIL-Simulations). A matching name or successful handshake does not establish donor/target numerical equivalence.
+
+If the controller already exists in the target, first identify the behavior that actually needs transferring; a second selector is not required merely to compare existing implementations. Record extraction, adaptation, build and experiment evidence separately. Keep any inherited issue or deferred correction explicit in the accompanying review record.
+
+## Technical details
+
+[C++ headers and interfaces reference](Cpp-Headers-Reference) · [C++ implementation reference](Cpp-Source-Reference) · [Assets reference](Assets-Reference) · [Simulation logs reference](Simulation-Logs-Reference). See [Technical Reference](Technical-Reference) for all detailed guides.
+

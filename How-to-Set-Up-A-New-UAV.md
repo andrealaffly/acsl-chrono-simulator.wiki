@@ -189,7 +189,7 @@ Run the simulator, and the chassis now shows your colors. Propeller color and tr
 The SolidWorks plugin gives you geometry files and a generated `.cpp` file full of numbers. A **platform** is the C++ class that turns those numbers into a UAV the simulator can fly. The best way to learn it is to read a working one, so this section walks through the tailsitter.
 
 > [!NOTE]
-> **Coordinate convention: NED.** Everything in the simulator uses *North-East-Down* axes: `x` points forward (north), `y` points right (east), and `z` points **down**. A UAV 1 m above the ground is at `z = -1`, and thrust acts along the body's `-z` axis.
+> The simulator reports position and linear velocity in North–East–Down (NED). The Chrono world uses its own axes, and angular rates use local body axes. See [Coordinate Frames, Units, and Timing](Coordinate-Frames-Units-and-Timing) for the transforms and the distinction between the chassis reference point and center of mass.
 
 ### Where everything lives
 
@@ -523,13 +523,13 @@ You only fill in numbers. The shared code in `include/sim-uav/sim-uav.hpp` and `
 | `InitiateUAVMotors()` | Creates the motor joint and the thrust and back-torque forces on the chassis. |
 | `AddUAVToSystem()` | Adds every body and link to the physics engine. |
 | `SetThrustSetPoint(i, cmd)` | Each step, turns the controller's normalized command into thrust, torque and spin, using your polynomials. |
-| `GetUAVStateData()` | Position, velocity, attitude and rates in NED, for the controller and the logs. |
+| `GetUAVStateData()` | Position and linear velocity in NED, attitude relative to NED, and local angular rates for the controller and logs. |
 
 ---
 
 # ➕ Adding Your Own UAV
 
-With the tailsitter as the template (`myuav` is the example name below):
+The example below uses the tailsitter as a template for `myuav`. For a different airframe, choose a builder with a similar rotor layout and use its class structure to start. Set the new platform's rotor count, motor axes and spin directions, mass properties, contact geometry, and calibration from its own model. Add the aerodynamic surfaces and payload that belong to the airframe. See [Where each platform lives](Supported-Platforms-and-Controllers#where-each-platform-lives) and [Add a UAV](Simulator-Architecture-and-Execution-Flow#add-a-uav).
 
 **1. Export and copy the assets.** Follow Part 1 above. Then put the meshes in `chrono-assets/models/myuav/myuav_shapes/` and keep the generated `.cpp`/`.h` next to them for reference.
 
@@ -574,9 +574,9 @@ Rename the namespace (`_tailsitter_` → `_myuav_`), the class (`simtailsitter` 
 
 - **`sim-bridge.cpp`:** only needed if your platform requires special handling at runtime.
 
-**5. Add a controller.** A platform cannot fly without one. Follow [How to Add a Controller](How-to-Add-a-Controller).
+**5. Add a controller.** The plant builder defines the simulated mass, inertia, rotor geometry, and motor calibration. The controller's parameter header defines the nominal model used for feedback, prediction, or allocation. Set those assumptions deliberately and verify that the controller's motor order and commands match the plant's actuator interface. Select the ordinary or biplane attitude and rate fields expected by the controller. See [How to Add a Controller](How-to-Add-a-Controller), [Where to make a change](Simulator-Architecture-and-Execution-Flow#where-to-make-a-change), and [Ordinary and biplane angular coordinates](Coordinate-Frames-Units-and-Timing#ordinary-and-biplane-angular-coordinates).
 
-**6. Build and fly.** In the GUI, click **Build**, then pick `myuav` and its controller on the **Settings → Simulator** tab, and click **Run** (see [How to Use the Simulator](How-to-Use-the-Simulator)).
+**6. Build and verify a first flight.** In the GUI, click **Build**, then pick `myuav` and its controller on **Settings → Simulator**. Run one MIL flight with a reference supported by the controller. Check startup alignment and verify rotor numbering against the controller's output order. Compare the first logged position with the configured initial placement, accounting for the first simulation step and the offset between the chassis reference point and its center of mass. Confirm the selected controller and expected motor channels in the logs. [Position and velocity refer to physical points](Coordinate-Frames-Units-and-Timing#position-and-velocity-refer-to-physical-points) · [Find the run and choose the log](Reading-and-Preserving-Simulation-Results#find-the-run-and-choose-the-log) · [How to Use the Simulator](How-to-Use-the-Simulator).
 
 > [!TIP]
 > If the UAV falls apart or jitters at startup, check the links first: a missing or flipped constraint is the most common mistake. Turning on `render_all_COG_frames` and `render_prop_frames` (Visualization tab) helps you spot misplaced bodies.
@@ -588,3 +588,8 @@ Rename the namespace (`_tailsitter_` → `_myuav_`), the class (`simtailsitter` 
 The Chrono Project SolidWorks plug-in is licensed under the BSD 3-Clause License. See the [![BSD License](https://img.shields.io/badge/License-BSD%203--Clause-blue.svg)](https://github.com/projectchrono/chrono-solidworks/blob/master/LICENSE) for details.
 
 ---
+
+## Technical details
+
+[Assets reference](Assets-Reference) · [C++ headers and interfaces reference](Cpp-Headers-Reference) · [C++ implementation reference](Cpp-Source-Reference). See [Technical Reference](Technical-Reference) for all detailed guides.
+

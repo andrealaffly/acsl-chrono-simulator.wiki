@@ -94,3 +94,8 @@ Chrono motors are defined by placing a `Coordinate System` (Assembly tab → Ref
 > - It is recommended to export as separate objects.
 > - If the assembly units are in SI (mmgs), the plugin automatically exports them in meters, kilograms, and seconds. You do not need to change the *Export Scale* setting.
 ---
+
+## Technical details
+
+[Assets reference](Assets-Reference) · [Libraries and lockstep interfaces reference](Libraries-and-Lockstep-Reference). See [Technical Reference](Technical-Reference) for all detailed guides.
+

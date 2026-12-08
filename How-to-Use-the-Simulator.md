@@ -1,6 +1,6 @@
 ## 🚀 Launching the Control Panel
 
-Everything in the simulator is configured through the YAML files in `config/`. The **Control Panel GUI** edits those files for you and builds, runs, and tunes the simulator from one window.
+The **Control Panel GUI** edits the active mission YAML files in `config/` and provides controls to build, run, and tune the simulator from one window.
 
 ```bash
 cd <path-to-acsl-chrono-simulator>
@@ -13,7 +13,7 @@ python3 scripts/gui.py
 The sidebar has three pages: **Simulator**, **Genetic Algorithm**, and **Settings**. The status line at the bottom left shows what the GUI is currently doing.
 
 > [!NOTE]
-> The GUI only edits files. You can still edit `config/*.yaml` by hand and run `./acsl_sim` from `build/`. You only need to rebuild after changing C++ source, not after changing YAML files.
+> You can also edit `config/*.yaml` by hand and run `./acsl_sim` from `build/`. Changes to mission settings take effect on the next launch. Rebuild after changing compiled code or the build definition.
 
 ---
 
@@ -34,6 +34,8 @@ All output is streamed into the **Console**. Here it shows a build followed by a
 ![Build output](images/gui/simulator-build.png)
 ![Simulator running](images/gui/simulator-running.png)
 
+Use the run directory printed in the console to find the state and controller output. [Reading and Preserving Simulation Results](Reading-and-Preserving-Simulation-Results) shows how to check run coverage and compare logs.
+
 ---
 
 ## ⚙️ Settings Page
@@ -46,7 +48,7 @@ The Settings page is a form editor for `config/*.yaml`. Each tab is one file, an
 
 ### Simulator tab (`sim-config.yaml`)
 
-**Simulation Mode & Debugging:** MIL (*model-in-the-loop*, the default: the controller runs inside the simulator) or SIL/HIL (*software-/hardware-in-the-loop*: the real [ACSL Flight Stack](SIL-and-HIL-Simulations) computes the control; `Enable Flightstack Loop` + `Ros Domain Id`), the biplane frame (hands the controller the attitude in the biplane frame; only for controllers written for it), wrapper mode, terminal printing, logging, auto-stop time, and developer mode.
+**Simulation Mode & Debugging:** Select MIL (*model-in-the-loop*) for local control, or enable the flight-stack loop and set the ROS domain for [SIL/HIL](SIL-and-HIL-Simulations). The biplane option selects a different representation for attitude and body angular velocity. This section also contains wrapper mode, terminal output, logging, auto-stop time, and developer mode. See [Coordinate Frames, Units, and Timing](Coordinate-Frames-Units-and-Timing) for the state conventions.
 
 ![Simulation mode](images/gui/settings-simulator-mode.png)
 
@@ -95,7 +97,7 @@ Edits the gains file of the **currently selected controller**, which is `chrono-
 
 ### Missions
 
-A **mission** is a named snapshot of the whole configuration. It is saved as a folder `config/<mission>/` that holds the four YAML files above plus `ga-config.yaml` and a short description.
+A **mission** is a named snapshot of the active YAML settings. Its folder `config/<mission>/` holds the simulator, physics, visualization, and wrapper YAML files, the GA settings when present, and a short description.
 
 | Button | What it does |
 |---|---|
@@ -108,20 +110,20 @@ A **mission** is a named snapshot of the whole configuration. It is saved as a f
 | ![Save mission](images/gui/mission-save.png) | ![Load mission](images/gui/mission-load.png) | ![Delete missions](images/gui/mission-delete.png) |
 
 > [!NOTE]
-> Missions do **not** include controller gains files. Those live in `chrono-assets/parameters/`.
+> Save the selected gains and trajectory files alongside the mission when you need to reproduce a run. Use [Ready-made missions](Supported-Platforms-and-Controllers#ready-made-missions) to pick a preset and [Configuring Missions and Running Batches](Configuring-Missions-and-Running-Batches#what-a-mission-saves) for what to save.
 
 ---
 
 ## 🧬 Genetic Algorithm Page
 
-This page tunes the **active controller's gains** with a genetic algorithm (NSGA-II by default). Each candidate is scored on position error, velocity error, and control effort (saturated normalized thrust). The header shows the platform and controller being tuned, its gains file, and an estimate of the total run time.
+This page tunes the **active controller's gains** with a genetic algorithm (NSGA-II by default). Each candidate is scored on position error, velocity error, and motor command effort. The header shows the selected platform, controller, gains file, and estimated run time. [Controller Parameters and Gain Tuning](Controller-Parameters-and-Gain-Tuning) explains the objective definitions and follows an X8 tuning example.
 
 | Button | What it does |
 |---|---|
-| **Start** / **Stop** | Starts a tuning session, or stops it. Stopping ends the simulations and restores the original gains. |
+| **Start** / **Stop** | Starts a tuning session or requests a stop. Normal cleanup restores the original gains. |
 | **Run Pre-flight** | Re-runs the checks listed on the **Pre-flight** tab. |
 | **Reload** | Re-reads the active platform, controller, and gains file. |
-| **Apply Tuned Gains…** | Copies a result over the active gains file. The original is always kept in `baseline_tune/`. |
+| **Apply Tuned Gains…** | Copies a selected result over the active gains file. The tuning session saves its starting gains in `baseline_tune/`. |
 
 **1. Gains:** choose which entries to tune and how, and give each a **Range factor**. The value may vary between `value / factor` and `value × factor`.
 
@@ -143,7 +145,7 @@ This page tunes the **active controller's gains** with a genetic algorithm (NSGA
 
 ## 🧩 Simulator Modules
 
-All modules live under `include/<module>/` (headers) and `src/<module>/` (implementation).
+The C++ modules use `include/<module>/` for headers and `src/<module>/` for implementations. See [Simulator Architecture and Execution Flow](Simulator-Architecture-and-Execution-Flow) for how they fit together during a run.
 
 | Module | What it is |
 |---|---|
@@ -169,3 +171,8 @@ All modules live under `include/<module>/` (headers) and `src/<module>/` (implem
 - [Trajectory Modules](Trajectory-Modules): create your own reference trajectories with the MATLAB helpers.
 - [How to Add a Controller](How-to-Add-a-Controller): a walkthrough of the MRAC Geometric controller, then the steps to add your own.
 - [How to Set Up a New UAV](How-to-Set-Up-A-New-UAV): a walkthrough of the tailsitter platform, then the steps to add your own UAV (including motor polynomials).
+
+## Technical details
+
+[Scripts and graphical interface reference](Scripts-Reference) · [Configuration reference](Configuration-Reference) · [Application build reference](Build-Reference). See [Technical Reference](Technical-Reference) for all detailed guides.
+

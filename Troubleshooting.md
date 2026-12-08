@@ -58,3 +58,8 @@ Problems with **installing** are covered in [How to Install Chrono → Troublesh
 ---
 
 Still stuck? Open an issue on the [main repository](https://github.com/andrealaffly/acsl-chrono-simulator/issues) with the Console output and your mission (`config/<mission>/`).
+
+## Technical details
+
+[Application build reference](Build-Reference) · [Scripts and graphical interface reference](Scripts-Reference) · [Libraries and lockstep interfaces reference](Libraries-and-Lockstep-Reference). See [Technical Reference](Technical-Reference) for all detailed guides.
+

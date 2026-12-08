@@ -317,3 +317,8 @@ Check the [Google group](https://groups.google.com/g/projectchrono) maintained b
 ### VSG-specific build issues?
 
 VSG, vsgXchange, and vsgImGui are under active development, and their latest tags are not always compatible with each other or with this repository's Chrono release. `installer.py` therefore pins known-working versions (`VSG_REPOSITORIES` in `scripts/installer.py`: VulkanSceneGraph `v1.1.4`, vsgXchange `v1.1.2`, vsgImGui `v0.6.0`) and builds them in `scripts/cache/vsg/`. If you change these pins, check compatibility carefully: mismatches usually show up as `find_package(vsg)` version errors or missing-symbol compile errors in the `chrono_vsg` sources.
+
+## Technical details
+
+[Application build reference](Build-Reference) · [Libraries and lockstep interfaces reference](Libraries-and-Lockstep-Reference) · [Scripts and graphical interface reference](Scripts-Reference). See [Technical Reference](Technical-Reference) for all detailed guides.
+

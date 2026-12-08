@@ -1,10 +1,10 @@
 ## 🧭 Trajectory Modules
 
-A trajectory module supplies the **reference** the controller tracks: position, velocity, acceleration and attitude at every time *t*. There are two modules. You pick one in the GUI on **Settings → Simulator**, under *Trajectory Module Selection* (`interp` / `poly` in `sim-config.yaml`).
+A trajectory module supplies position, velocity, and acceleration references in NED coordinates. The polynomial module also supplies a heading reference, while vector interpolation can supply full attitude references. Pick a module in the GUI on **Settings → Simulator**, under *Trajectory Module Selection* (`interp` / `poly` in `sim-config.yaml`).
 
 | Module | YAML key | File it reads | Made with | Best for |
 |---|---|---|---|---|
-| **Min-jerk polynomial** | `poly` | `chrono-assets/trajectories/minjerkpoly/<filename>.json` | `matlab-scripts/min-jerk-poly/` | Smooth position paths through waypoints; yaw follows the path |
+| **Min-jerk polynomial** | `poly` | `chrono-assets/trajectories/minjerkpoly/<filename>.json` | `matlab-scripts/min-jerk-poly/` | Smooth position paths through waypoints, with path-following or fixed zero yaw |
 | **Vector interpolation** | `interp` | `chrono-assets/trajectories/interpolation/<filename>.csv` | `matlab-scripts/lvi-trajectory/` | Full pose references, where you set roll, pitch and yaw at each waypoint |
 
 ![Trajectory settings](images/gui/settings-scenario.png)
@@ -12,7 +12,7 @@ A trajectory module supplies the **reference** the controller tracks: position, 
 In the GUI, each module has its own checkbox, **Interpolation Trajectory (interp)** or **Minimum-Jerk Polynomial Trajectory (poly)**, followed by **Filename** and **Filetype**. Only one can be enabled. **Filename** lists the files already in the matching `chrono-assets/trajectories/` folder.
 
 > [!NOTE]
-> All coordinates are **NED** (North-East-Down): `z` is negative **up**, so `z: -1.0` is 1 m above the ground.
+> Translational references use **NED** (North-East-Down), so `z: -1.0` places a waypoint 1 m above the NED origin. See [Coordinate Frames, Units, and Timing](Coordinate-Frames-Units-and-Timing) for the translation and attitude conventions.
 
 ---
 
@@ -49,7 +49,7 @@ waypoints:                # time = duration of the segment ENDING at this waypoi
 
 **4. Select it in the GUI:** tick **Minimum-Jerk Polynomial Trajectory (poly)**, pick the file in **Filename**, and save.
 
-In the simulator, the UAV flies the waypoints, hovers at the last one for `hover_time` seconds, and then lands. The simulation ends shortly after landing.
+After the waypoint segment, the module schedules `hover_time` seconds of hover, a 4-second landing reference, and a 2-second buffer. With the debug stop disabled, the run ends when the simulation clock reaches or passes that scheduled endpoint.
 
 ---
 
@@ -97,7 +97,14 @@ Eigen::Vector3d r_dd  = m_traj.GetAcceleration();
 double psi            = m_traj.GetEulerAngle()(2);   // yaw
 ```
 
-`GetQuat()`, `GetAngVel()`, `GetEulerRate()` and others are available too (see `include/sim-trajectory/sim-trajectory.hpp`). See [How to Add a Controller](How-to-Add-a-Controller) for the full context.
+Choose a module by checking the reference getters used by the selected controller. QUADM geometric MRAC reads position, velocity, acceleration, yaw, and yaw rate, then computes its desired attitude from the force request. The polynomial module supplies heading through `GetEulerAngle()` and leaves its quaternion and body angular kinematics fields as placeholders. For a controller that uses `GetQuat()` or `GetAngVel()`, check that the asset supplies consistent attitude and body rates. `GetEulerRate()` supplies the derivatives of the attitude angles. [Signals, frames, and reference models](Structure-of-the-UAV-Control-Systems#2-signals-frames-and-reference-models) · [Euler angle derivatives and body rates](Coordinate-Frames-Units-and-Timing#euler-angle-derivatives-and-body-rates).
+
+When changing a trajectory, check its end time and choose a scoring interval within the phase you want to compare. For a predictive controller, also check reference queries over its look-ahead near phase boundaries. See [Adapt the comparison to another setup](Reading-and-Preserving-Simulation-Results#adapt-the-comparison-to-another-setup) and [Add a trajectory module](Simulator-Architecture-and-Execution-Flow#add-a-trajectory-module).
 
 > [!TIP]
 > Enable **Render Trajectory** on the Visualization tab to draw the reference path in the 3-D view.
+
+## Technical details
+
+[Assets reference](Assets-Reference) · [MATLAB engineering tools reference](MATLAB-Tools-Reference) · [C++ implementation reference](Cpp-Source-Reference). See [Technical Reference](Technical-Reference) for all detailed guides.
+
