@@ -68,16 +68,16 @@ $$
 
 Existence is a structural requirement. Controllability alone does not make an arbitrary pair of full matrices $A_{\mathrm{ref}},B_{\mathrm{ref}}$ match a prescribed input matrix.
 
-For example, if $B=\operatorname{col}(0,1)$, feedback can change the second row of a two-state system matrix. It cannot directly change its first row. Choose reference dynamics within that compatible family.
+For example, if $B=\mathrm{col}(0,1)$, feedback can change the second row of a two-state system matrix. It cannot directly change its first row. Choose reference dynamics within that compatible family.
 
 ## 3. Control and adaptation
 
 Set $q=n+m+N$ and define
 
 $$
-\pi=\operatorname{col}(x,r,-\Phi),
+\pi=\mathrm{col}(x,r,-\Phi),
 \qquad
-K_\star=\operatorname{col}(K_{x\star},K_{r\star},\Theta_\star),
+K_\star=\mathrm{col}(K_{x\star},K_{r\star},\Theta_\star),
 \qquad
 \widetilde K=\widehat K-K_\star.
 $$
@@ -101,7 +101,7 @@ $$
 \dot{\widehat K}=-\Gamma\pi e^\top PB.
 $$
 
-This sign corresponds to $e=x-x_{\mathrm{ref}}$ and the control law above. For a block-diagonal $\Gamma=\operatorname{diag}(\Gamma_x,\Gamma_r,\Gamma_\Theta)$, it gives
+This sign corresponds to $e=x-x_{\mathrm{ref}}$ and the control law above. For a block-diagonal $\Gamma=\mathrm{diag}(\Gamma_x,\Gamma_r,\Gamma_\Theta)$, it gives
 
 $$
 \dot{\widehat K}_x=-\Gamma_xxe^\top PB,
@@ -125,7 +125,7 @@ Use the Lyapunov function
 
 $$
 V=e^\top Pe+
-\operatorname{tr}\!\left(\widetilde K^\top\Gamma^{-1}\widetilde K\Lambda\right).
+\mathrm{tr}\!\left(\widetilde K^\top\Gamma^{-1}\widetilde K\Lambda\right).
 $$
 
 The adaptive law cancels the mixed state–parameter term, giving
@@ -156,7 +156,7 @@ Write $Y=-\Gamma\pi e^\top PB$.
 | Dead zone | $\dot{\widehat K}=d(e)Y$, with $d=0$ in a chosen small-error region and $d=1$ outside | Avoid persistent adaptation to residual errors or noise. |
 | $\sigma$-modification | $\dot{\widehat K}=Y-\sigma\Gamma\widehat K$, $\sigma>0$ | Add constant leakage that opposes parameter drift. |
 | $e$-modification | $\dot{\widehat K}=Y-\sigma\lVert e\rVert \Gamma\widehat K$ | Make the leakage strength depend on the error. |
-| Projection | $\dot{\widehat K}=\operatorname{Proj}_{\Gamma}(\widehat K,Y)$ | Keep estimates inside a prescribed compact set. |
+| Projection | $\dot{\widehat K}=\mathrm{Proj}_{\Gamma}(\widehat K,Y)$ | Keep estimates inside a prescribed compact set. |
 
 The $e$-modification shown is the convention used in [B]. Other implementations use a filtered-error norm or $\|B^\top Pe\|$; the proof and tuning must correspond to the chosen signal. Smooth dead-zone transitions similarly require the appropriate robust analysis.
 
@@ -177,7 +177,7 @@ $$
 The ideal column belongs to $\Omega_0$ and the initial estimate to $\Omega_1$. With $g=\nabla h(k)$, the weighted continuous convex projection is
 
 $$
-\operatorname{proj}_{\Gamma}(k,y)=
+\mathrm{proj}_{\Gamma}(k,y)=
 \begin{cases}
 y-h(k)\dfrac{\Gamma g\,g^\top y}{g^\top\Gamma g},
 &h(k)>0\ \text{and}\ g^\top y>0,\\
@@ -201,7 +201,7 @@ $$
 \epsilon_0=\frac{2\lambda_{\max}(P)\bar\xi}{\lambda_{\min}(Q)},
 \qquad
 D_K=\max_{H\in\mathcal K_1,\ K\in\mathcal K_0}
-\operatorname{tr}\!\left[(H-K)^\top\Gamma^{-1}(H-K)\Lambda\right].
+\mathrm{tr}\!\left[(H-K)^\top\Gamma^{-1}(H-K)\Lambda\right].
 $$
 
 Compactness makes $D_K$ finite. The projection argument gives
@@ -231,9 +231,9 @@ $$
 The baseline can be a nominal feedback law or the bounded output of an NMPC optimizer. To apply the same MRAC construction, include its actual computed output in the regressor:
 
 $$
-\Phi_b=\operatorname{col}(\Phi,u_{\mathrm{BL}}),
+\Phi_b=\mathrm{col}(\Phi,u_{\mathrm{BL}}),
 \qquad
-\Theta_{b\star}=\operatorname{col}(\Theta_\star,I_m).
+\Theta_{b\star}=\mathrm{col}(\Theta_\star,I_m).
 $$
 
 Then
@@ -243,13 +243,13 @@ u_{\mathrm{BL}}+\Theta_\star^\top\Phi
 =\Theta_{b\star}^\top\Phi_b.
 $$
 
-Use $u_{\mathrm{MRAC}}=\widehat K_b^\top\operatorname{col}(x,r,-\Phi_b)$ and the corresponding adaptive law. This construction preserves a constant ideal parameter matrix even when the baseline output changes. The baseline must be bounded and its interconnection well posed. No derivative of its output is needed.
+Use $u_{\mathrm{MRAC}}=\widehat K_b^\top\mathrm{col}(x,r,-\Phi_b)$ and the corresponding adaptive law. This construction preserves a constant ideal parameter matrix even when the baseline output changes. The baseline must be bounded and its interconnection well posed. No derivative of its output is needed.
 
 Initializing $\widehat K_b=0$ gives baseline-only initial control, provided zero is allowed by the chosen projection set. The analysis requires the ideal augmented matrix, including the identity block, to belong to the inner set. The adaptive contribution need not stay small or vanish: both terms jointly produce the reference-model response.
 
 ## 8. Use MRAC in a UAV experiment
 
-For a multirotor, a translational MRAC loop often uses $x=\operatorname{col}(p,v)$ and requests a force. A rotational loop uses angular velocity and requests a moment. Force-to-attitude construction and motor allocation connect the loops to the physical actuators; see [Structure of the UAV Control Systems](Structure-of-the-UAV-Control-Systems).
+For a multirotor, a translational MRAC loop often uses $x=\mathrm{col}(p,v)$ and requests a force. A rotational loop uses angular velocity and requests a moment. Force-to-attitude construction and motor allocation connect the loops to the physical actuators; see [Structure of the UAV Control Systems](Structure-of-the-UAV-Control-Systems).
 
 Start from a saved mission with a working baseline. Compare baseline-only and adaptive operation under the same plant parameters. Then change one uncertainty at a time, such as the controller's assumed mass relative to the physical mass, and compare identical disturbances and initial conditions.
 

@@ -160,9 +160,9 @@ $$
 For the MRAC derivation, augment the known regressor:
 
 $$
-\Phi_{b,i}=\operatorname{col}(\Phi_i,u_{\mathrm{BL}}),
+\Phi_{b,i}=\mathrm{col}(\Phi_i,u_{\mathrm{BL}}),
 \qquad
-\Theta_{b,i\star}=\operatorname{col}(\Theta_{i\star},I_m).
+\Theta_{b,i\star}=\mathrm{col}(\Theta_{i\star},I_m).
 $$
 
 The identity block represents the known baseline contribution. Stack the mode-dependent gains and regressors as in [Formulation 2](Hybrid-MRAC-Formulation-2), and use
@@ -171,7 +171,7 @@ $$
 u_{\mathrm{MRAC}}=\widehat K_b^\top\pi_{b,H},
 \qquad
 \dot{\widehat K}_b=
-\operatorname{Proj}_{\Gamma_b}
+\mathrm{Proj}_{\Gamma_b}
 \left(\widehat K_b,-\Gamma_b\pi_{b,H}e^\top P_iB_i\right).
 $$
 
@@ -230,7 +230,7 @@ A heading direction and $b_{3d}$ define the desired attitude where their constru
 
 ### Outer-loop NMPC
 
-Use $\bar z_o=\operatorname{col}(\bar p,\bar v)$ and nominal force $\bar\nu_o$:
+Use $\bar z_o=\mathrm{col}(\bar p,\bar v)$ and nominal force $\bar\nu_o$:
 
 $$
 \dot{\bar p}=\bar v,

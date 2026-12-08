@@ -76,7 +76,7 @@ In standalone QRBP position control the feedback error is measured position minu
 | $t^-$, $t^+$ | Values immediately before and after an event |
 | $\bar z$, $\bar\nu$ | Nominal NMPC prediction state and decision input |
 
-The subscript $\star$ distinguishes an ideal gain from its estimate. It does not imply the controller knows that gain. A superscript $\top$ denotes transpose, $\operatorname{col}$ stacks vectors or matrices vertically, and $\|v\|_W^2=v^\top Wv$. Unless specified otherwise, vector norms are Euclidean.
+The subscript $\star$ distinguishes an ideal gain from its estimate. It does not imply the controller knows that gain. A superscript $\top$ denotes transpose, $\mathrm{col}$ stacks vectors or matrices vertically, and $\|v\|_W^2=v^\top Wv$. Unless specified otherwise, vector norms are Euclidean.
 
 ## 4. What each guarantee means
 

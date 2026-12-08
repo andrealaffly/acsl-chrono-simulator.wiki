@@ -76,8 +76,8 @@ $$
 with the measured-state, bounded-command, constant-parameter, positive-diagonal-$\Lambda$, regressor-regularity, and matching assumptions of [Classical and robust MRAC](Classical-and-Robust-MRAC). Set
 
 $$
-\pi=\operatorname{col}(x,r,-\Phi),
-\quad K_\star=\operatorname{col}(K_{x\star},K_{r\star},\Theta_\star),
+\pi=\mathrm{col}(x,r,-\Phi),
+\quad K_\star=\mathrm{col}(K_{x\star},K_{r\star},\Theta_\star),
 \quad \widetilde K=\widehat K-K_\star.
 $$
 
@@ -122,7 +122,7 @@ For
 
 $$
 V=V_e(e)+
-\operatorname{tr}\!\left(\widetilde K^\top\Gamma^{-1}\widetilde K\Lambda\right),
+\mathrm{tr}\!\left(\widetilde K^\top\Gamma^{-1}\widetilde K\Lambda\right),
 $$
 
 the parameter terms cancel and
@@ -157,14 +157,14 @@ The book specifies the regularity, positivity, boundary, and monotonicity condit
 Consider two normalized controlled states with
 
 $$
-A_{\mathrm{ref}}=\operatorname{diag}(-2,-3),
+A_{\mathrm{ref}}=\mathrm{diag}(-2,-3),
 \quad Q=I,
-\quad P=\operatorname{diag}(1/4,1/6),
+\quad P=\mathrm{diag}(1/4,1/6),
 \quad M=I,
 \quad e_{\max}=1.
 $$
 
-The Lyapunov equation holds, and $A_{\mathrm{ref}}^\top M+MA_{\mathrm{ref}}=\operatorname{diag}(-4,-6)\prec0$. The error $e(t_0)=\operatorname{col}(0.4,0.2)$ has margin $h=0.8$ and is admissible.
+The Lyapunov equation holds, and $A_{\mathrm{ref}}^\top M+MA_{\mathrm{ref}}=\mathrm{diag}(-4,-6)\prec0$. The error $e(t_0)=\mathrm{col}(0.4,0.2)$ has margin $h=0.8$ and is admissible.
 
 This verifies the reference-metric and initial-error conditions. A complete controller design still requires a matching plant model, a valid regressor, and feasible actuation. The example is an algebraic design check rather than a simulated flight result.
 
@@ -200,7 +200,7 @@ Use the weighted projection defined in [Classical and robust MRAC](Classical-and
 
 $$
 \dot{\widehat K}=
-\operatorname{Proj}_{\Gamma}
+\mathrm{Proj}_{\Gamma}
 \left(\widehat K,-\Gamma\pi e^\top P_e(e)B\right).
 $$
 
