@@ -77,12 +77,12 @@ Both are $m$-vectors. Thus $\dot s=A\zeta+\Lambda(u+\Theta^\top\Phi)-d_\alpha+\x
 
 $$
 \begin{aligned}
-\Phi_{\rm aug}(t,x,\zeta)&=\mathrm{col}\bigl(\Phi(t,x,\zeta),\,\zeta,\,c(t,x)-d_\alpha(t,x,\zeta)\bigr)\in\mathbb R^q,\\
+\Phi_{\rm aug}(t,x,\zeta)&=\operatorname{col}\bigl(\Phi(t,x,\zeta),\,\zeta,\,c(t,x)-d_\alpha(t,x,\zeta)\bigr)\in\mathbb R^q,\\
 \Theta_\star^\top&=\begin{bmatrix}\Theta^\top&\Lambda^{-1}A&\Lambda^{-1}\end{bmatrix}\in\mathbb R^{m\times q}.
 \end{aligned}
 $$
 
-Here $\mathrm{col}$ stacks its arguments vertically. With these definitions,
+Here $\operatorname{col}$ stacks its arguments vertically. With these definitions,
 
 $$
 \dot s=\Lambda\bigl(u+\Theta_\star^\top\Phi_{\rm aug}\bigr)-c+\xi_s .
@@ -104,7 +104,7 @@ In the nominal plant, $\xi_1=\xi_2=0$. With $\widetilde\Theta=\widehat\Theta-\Th
 
 $$
 V=V_1(t,x)+\tfrac12 s^\top s+
-\tfrac12\mathrm{tr}\!\left(\widetilde\Theta^\top\Gamma^{-1}\widetilde\Theta\Lambda\right).
+\tfrac12\operatorname{tr}\!\left(\widetilde\Theta^\top\Gamma^{-1}\widetilde\Theta\Lambda\right).
 $$
 
 There are two cancellations. The contribution $-s^\top c$ in $s^\top\dot s$ cancels $c^\top s$ in $\dot V_1$. The derivative of the parameter-error energy cancels $-s^\top\Lambda\widetilde\Theta^\top\Phi_{\rm aug}$ through the adaptive law. Hence
@@ -122,10 +122,8 @@ Since $\Lambda$ and $K$ are positive diagonal, both errors dissipate energy. Und
 Specify a positive diagonal $M\in\mathbb R^{m\times m}$ and $s_{\max}>0$. The constrained design starts with $s(t_0)$ in the open ellipsoid
 
 $$
-\mathcal{S}^{\circ}
-=\lbrace s\in\mathbb{R}^{m}:s^\top M s \lt s_{\max}^{2}\rbrace,
-\qquad
-H(s)=s_{\max}^{2}-s^\top M s.
+\mathcal S^\circ=\{s\in\mathbb R^m:s^\top M s<s_{\max}^2\},
+\qquad H(s)=s_{\max}^2-s^\top M s .
 $$
 
 It seeks $H(s(t))>0$ throughout the transient as well as convergence in the nominal case. Along coordinate $i$, the allowable magnitude is $s_{\max}/\sqrt{M_{ii}}$ when the other components vanish. In $\zeta$ coordinates, this ellipsoid is centered at the moving virtual command $\alpha(t,x(t))$.
@@ -155,7 +153,7 @@ The disturbance in $\dot x$ also enters $\dot s$ through the derivative of the v
 One robust modification applies weighted continuous convex projection, column by column, to the candidate update $Y$ from Section 3 or 5.
 
 $$
-\dot{\widehat\Theta}=\mathrm{Proj}_{\Gamma}(\widehat\Theta,Y).
+\dot{\widehat\Theta}=\operatorname{Proj}_{\Gamma}(\widehat\Theta,Y).
 $$
 
 The projection sets encode bounds on the adaptive coefficients. The ellipsoid $\mathcal S^\circ$ specifies an allowable **state tracking error**. For the projected constrained result, each ideal parameter column must belong to its prescribed inner set, and each initial estimate to its outer set. The disturbance bounds, virtual-control decay, damping, and barrier must also satisfy the performance conditions for the requested tracking neighborhood. Under those hypotheses, Theorem 6.10 gives an all-time bound on $s$ inside the ellipsoid and an ultimate tracking neighborhood for $x$. Section 5.4.2, Theorem 5.3, treats projection for the unconstrained design. [Weighted projection in classical and robust MRAC](Classical-and-Robust-MRAC)

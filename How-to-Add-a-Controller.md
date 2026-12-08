@@ -302,14 +302,20 @@ void mrac_geometric::LogData()                 // one value per column, same ord
 }
 ```
 
-Logs are written under `sim-log/`. For GA tuning, match the `columns` settings in `config/ga-config.yaml` to the controller log header. The shipped template expects these names.
+Logs are written under `sim-log/`. For genetic algorithm (GA) tuning, match the `columns` settings in `config/ga-config.yaml` to the controller log header. At source revision `1bd727982e0c`, the shipped contract is:
 
-- `Controller Time [s]`
-- `Error in x [m]`, `Error in y [m]`, `Error in z [m]`
-- `Error in vx [m/s]`, `Error in vy [m/s]`, `Error in vz [m/s]`
-- `Normalized Thrust 1 [-]` … `Normalized Thrust N [-]`
+| Configuration field | Required log columns, in axis order |
+|---|---|
+| `time` | `Controller Time [s]` |
+| `position` | `Position x [m]`, `Position y [m]`, `Position z [m]` |
+| `position_reference` | `User Position x [m]`, `User Position y [m]`, `User Position z [m]` |
+| `velocity` | `Velocity x [m/s]`, `Velocity y [m/s]`, `Velocity z [m/s]` |
+| `velocity_reference` | `User Velocity x [m/s]`, `User Velocity y [m/s]`, `User Velocity z [m/s]` |
+| `thrust_pattern` | `Normalized Thrust 1 [-]` through `Normalized Thrust N [-]`, with consecutive motor indices |
 
-Map position error in metres, velocity error in m/s, and dimensionless commands for all active motors. Confirm whether the error channels measure tracking of the user trajectory or of an internal reference model before choosing the signals for tuning. For the template objectives and log locations, see [Understand what the tuner scores](Controller-Parameters-and-Gain-Tuning#understand-what-the-tuner-scores) and [Find the run and choose the log](Reading-and-Preserving-Simulation-Results#find-the-run-and-choose-the-log).
+The GA computes position and velocity errors as **plant minus user trajectory** from these pairs. Preserve the common axis order, units, frames, and physical-point meanings. A controller may additionally log errors relative to an internal MRAC reference model; those diagnostic channels do not replace the plant/user pairs required by the shipped tuner. Check the columns in a fresh baseline log. The baseline checks also verify copied gains, finite metrics, usable flight duration, process exit, and the simulator's `TRAJECTORY TMAX [s]` announcement. [Current GA column contract][ga-columns-current] · [Metric calculation][ga-metrics-current] · [Baseline checks][ga-session-current].
+
+Choose gain entries and parameterizations consistent with the controller's design assumptions. In particular, use `full` mode for a symmetric positive-definite matrix when its independent Cholesky-factor entries should vary. The factor is lower triangular with strictly positive diagonal entries. Start from hand-tuned gains or gains adapted and checked for this vehicle. See [Select the gain and define the search](Controller-Parameters-and-Gain-Tuning#select-the-gain-and-define-the-search), [Understand what the tuner scores](Controller-Parameters-and-Gain-Tuning#understand-what-the-tuner-scores), and [Find the run and choose the log](Reading-and-Preserving-Simulation-Results#find-the-run-and-choose-the-log).
 
 ---
 
@@ -419,3 +425,7 @@ If the controller already exists in the target, first identify the behavior that
 
 [C++ headers and interfaces reference](Cpp-Headers-Reference) · [C++ implementation reference](Cpp-Source-Reference) · [Assets reference](Assets-Reference) · [Simulation logs reference](Simulation-Logs-Reference). See [Technical Reference](Technical-Reference) for all detailed guides.
 
+
+[ga-columns-current]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/config/ga-config.yaml
+[ga-metrics-current]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/metrics.py
+[ga-session-current]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/session.py

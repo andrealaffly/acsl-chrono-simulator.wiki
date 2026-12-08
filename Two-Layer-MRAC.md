@@ -103,9 +103,9 @@ Choosing $A_t=-6I$ for this example would change the first row and would not sat
 Let
 
 $$
-\pi=\mathrm{col}(x,r,-\Phi),
+\pi=\operatorname{col}(x,r,-\Phi),
 \qquad
-K_\star=\mathrm{col}(K_{x\star},K_{r\star},\Theta_\star).
+K_\star=\operatorname{col}(K_{x\star},K_{r\star},\Theta_\star).
 $$
 
 Use
@@ -133,13 +133,13 @@ Both updates use the second-layer error $\varepsilon$. The additional regressor 
 Define
 
 $$
-\pi_2=\mathrm{col}(\pi,e),
+\pi_2=\operatorname{col}(\pi,e),
 \quad
-K_{2\star}=\mathrm{col}(K_\star,K_{g\star}),
+K_{2\star}=\operatorname{col}(K_\star,K_{g\star}),
 \quad
-\widehat K_2=\mathrm{col}(\widehat K,\widehat K_g),
+\widehat K_2=\operatorname{col}(\widehat K,\widehat K_g),
 \quad
-\Gamma_2=\mathrm{diag}(\Gamma,\Gamma_g).
+\Gamma_2=\operatorname{diag}(\Gamma,\Gamma_g).
 $$
 
 With $\widetilde K_2=\widehat K_2-K_{2\star}$, the error equation becomes
@@ -156,7 +156,7 @@ Use
 
 $$
 V_2=\varepsilon^\top P_t\varepsilon+
-\mathrm{tr}\!\left(\widetilde K_2^\top\Gamma_2^{-1}\widetilde K_2\Lambda\right).
+\operatorname{tr}\!\left(\widetilde K_2^\top\Gamma_2^{-1}\widetilde K_2\Lambda\right).
 $$
 
 The adaptive laws give
@@ -194,11 +194,11 @@ $$
 
 The first term is the designed initial-error transient. The second bounds adaptive forcing. The displayed envelope is a **practical exponential bound**, not a statement that the entire tracking error has an independently prescribed exponential decay to zero. The separate Lyapunov argument establishes asymptotic convergence in the ideal disturbance-free case.
 
-For any $\alpha_t<-\max\mathrm{Re}\lambda(A_t)$, an exponential matrix bound exists. Chapter 7 also considers the stronger spectral separation
+For any $\alpha_t<-\max\operatorname{Re}\lambda(A_t)$, an exponential matrix bound exists. Chapter 7 also considers the stronger spectral separation
 
 $$
-\max\mathrm{Re}\lambda(A_t)
-<\min\mathrm{Re}\lambda(A_{\mathrm{ref}}),
+\max\operatorname{Re}\lambda(A_t)
+<\min\operatorname{Re}\lambda(A_{\mathrm{ref}}),
 $$
 
 which permits a transient-envelope rate greater than every modal decay rate of the reference model. Conditioning and nonnormal transient growth still affect $\kappa_t$. Faster poles alone do not certify a smaller peak error or smaller control effort.

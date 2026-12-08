@@ -58,7 +58,7 @@ Here $\Gamma\succ0$ is fixed and $P_i,Q_i\succ0$. These equations use the same e
 The Lyapunov function and a common flow-dissipation bound are
 
 $$
-V=E+\mathrm{tr}(\widetilde K^\top\Gamma^{-1}\widetilde K),
+V=E+\operatorname{tr}(\widetilde K^\top\Gamma^{-1}\widetilde K),
 \qquad
 E=e^\top P_i e,
 \qquad

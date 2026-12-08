@@ -12,7 +12,25 @@ In the GUI, **Simulator → Run** starts one `acsl_sim` process in `build/`. Fro
 (cd build && ./acsl_sim)
 ```
 
-The working directory matters because the executable opens paths such as `../config/` and `../chrono-assets/` relative to it. **Run Wrapper** invokes the Python batch launcher, which starts multiple instances of the same executable. Gain tuning also uses separate simulator processes for its evaluations. The selected physics and control loop are inside `acsl_sim`. [GUI launch actions][gui-launch] · [Wrapper launch][wrapper] · [GA simulator launches][ga-launch] · [Simulator configuration path][sim-config-path].
+The working directory matters because the executable opens paths such as `../config/` and `../chrono-assets/` relative to it. **Run Wrapper** invokes the Python batch launcher, which starts multiple instances of the same executable. The genetic algorithm (GA) gain tuner also launches separate simulator processes to evaluate candidate gain sets. The selected physics and control loop are inside `acsl_sim`. [GUI launch actions][gui-launch] · [Wrapper launch][wrapper] · [GA simulator launches][ga-launch] · [Simulator configuration path][sim-config-path].
+
+## The offline GA tuning loop
+
+The Python package `python-modules/ga/` owns the evolutionary search. Its chromosome represents selected controller gains, scales, or entries of Cholesky factors. Hand-tuned gains or gains adapted from a similar vehicle provide a hot start: the baseline seeds the first population and centers the search bounds. The default NSGA-II optimizer proposes candidate chromosomes, the gain codec reconstructs the controller JSON, and the runner launches `acsl_sim` for each uncached candidate.
+
+The simulator evaluates the complete closed-loop flight. The Python log reader and metrics code then compute user-trajectory position and velocity errors and normalized motor-command effort. These objective values return to the optimizer, which uses selection, crossover, mutation, and survivor selection to construct successive populations. This gradient-free procedure addresses the nonconvex gain-tuning problem. [Optimizer][ga-optimizer] · [Gain codec][ga-codec] · [Objective calculation][ga-metrics].
+
+```mermaid
+flowchart TD
+    A["GA population"] --> B["Candidate gains"]
+    B --> C["Closed-loop simulation"]
+    C --> D["Tracking and effort scores"]
+    D --> A
+```
+
+MRAC adaptation remains inside each simulated controller execution; it updates adaptive estimates during the flight. GA evolution operates across candidate flights and selects fixed design gains for those executions. The GA owns its candidate scheduler and uses wrapper mode for batch logging. Ordinary **Run Wrapper** repeats configured simulations through a separate launcher. Normal GA cleanup restores the starting active gains, and the user applies a validated candidate separately. [Session orchestration][ga-session] · [Practical tuning workflow](Controller-Parameters-and-Gain-Tuning) · [GA theory and implementation](Python-Gain-Tuning-Reference).
+
+The GA description above follows source revision `1bd727982e0c`; the rest of this execution walkthrough retains its individually pinned source links.
 
 ## Who owns each component?
 
@@ -150,7 +168,7 @@ Configuration, gain, and trajectory assets are read at startup or during initial
 [bridge]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp
 [gui-launch]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/scripts/acsl_gui/pages/simulator.py#L265-L297
 [wrapper]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/scripts/wrapper.py#L211-L224
-[ga-launch]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/sim_runner.py#L166-L225
+[ga-launch]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/sim_runner.py
 [sim-config-path]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/include/sim-bridge/sim-bridge.hpp#L213-L218
 [entry]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-main/sim-main.cpp#L39-L63
 [bridge-members]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/include/sim-bridge/sim-bridge.hpp#L283-L349
@@ -202,3 +220,8 @@ Configuration, gain, and trajectory assets are read at startup or during initial
 [build-link]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/CMakeLists.txt#L285-L321
 [services]: https://github.com/andrealaffly/acsl-chrono-simulator/tree/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/libraries/chrono-ros-messages/src/acsl_lockstep_interfaces/srv
 [revision]: https://github.com/andrealaffly/acsl-chrono-simulator/tree/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56
+
+[ga-optimizer]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/optimizer.py
+[ga-codec]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/gains_codec.py
+[ga-metrics]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/metrics.py
+[ga-session]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/session.py

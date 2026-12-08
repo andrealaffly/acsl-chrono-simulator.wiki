@@ -65,12 +65,12 @@ $$
 
 The adaptive plant state is usually the **three-component angular velocity**, not the nine entries of $R$ and not the Euler angles. Attitude remains part of the nonlinear feedback interconnection.
 
-For diagonal inertia $J=\mathrm{diag}(J_x,J_y,J_z)$, define
+For diagonal inertia $J=\operatorname{diag}(J_x,J_y,J_z)$, define
 
 $$
 \Phi_i=\begin{bmatrix}\omega_y\omega_z\\\omega_x\omega_z\\\omega_x\omega_y\end{bmatrix},
 \qquad
-\Theta_i^\top=\mathrm{diag}(J_y-J_z,J_z-J_x,J_x-J_y).
+\Theta_i^\top=\operatorname{diag}(J_y-J_z,J_z-J_x,J_x-J_y).
 $$
 
 Then $\Theta_i^\top\Phi_i=-\omega\times(J\omega)$ and the rate dynamics take the MRAC form
@@ -87,7 +87,7 @@ $$
 The diagonal example explains why products of angular-rate components appear in the regressors. The NMPC–MRAC manuscript permits an $xz$ product of inertia. Its implementation uses four features,
 
 $$
-\Phi_i=\mathrm{col}
+\Phi_i=\operatorname{col}
 (\omega_x\omega_y,\omega_x\omega_z,\omega_y\omega_z,
 \omega_z^2-\omega_x^2).
 $$
@@ -112,7 +112,7 @@ Tailsitter geometric controllers also provide an adaptive force differentiator. 
 
 Filtering changes the command seen by the attitude loop and introduces lag. Its settings therefore affect both rotational tracking and the force-realization error seen by the outer loop. Numerical differentiation of a held force at an update would produce an impulse-like rate request rather than a meaningful smooth attitude trajectory.
 
-In `mrac_omega`, the command generator produces desired roll and pitch, combines them with user yaw, filters angle derivatives, and maps Euler rates to body rates using the implementation's attitude-dependent Jacobian. Body angular velocity is not generally equal to $\mathrm{col}(\dot\phi,\dot\theta,\dot\psi)$. See [Euler angle derivatives and body rates](Coordinate-Frames-Units-and-Timing#euler-angle-derivatives-and-body-rates).
+In `mrac_omega`, the command generator produces desired roll and pitch, combines them with user yaw, filters angle derivatives, and maps Euler rates to body rates using the implementation's attitude-dependent Jacobian. Body angular velocity is not generally equal to $\operatorname{col}(\dot\phi,\dot\theta,\dot\psi)$. See [Euler angle derivatives and body rates](Coordinate-Frames-Units-and-Timing#euler-angle-derivatives-and-body-rates).
 
 ## Attitude feedback and rate reference models
 

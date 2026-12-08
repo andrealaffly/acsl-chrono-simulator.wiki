@@ -2,7 +2,7 @@
 
 > **Technical Reference** · [All detailed guides](Technical-Reference) · [Start with the related workflow](Reading-and-Preserving-Simulation-Results)
 
-Source revision `1d7f4ce50a54` on `main`, examined November 27, 2026. [Repository snapshot][revision]
+The general log-schema discussion and historical controller inventory retain source revision `1d7f4ce50a54`, examined November 27, 2026. Wrapper batch paths and the GA scoring contract, baseline checks, and report interpretation were updated against `1bd727982e0c`. Source links identify the applicable revision. [Original repository snapshot][revision]
 
 ## Finding the output of a run
 
@@ -11,12 +11,12 @@ Source revision `1d7f4ce50a54` on `main`, examined November 27, 2026. [Repositor
 | How the run was started | Where to look under `sim-log/` | What identifies the experiment |
 |---|---|---|
 | One flight, wrapper off | `<platform>/YYYY_MM_DD/flight_run_HH_MM_SS/` | Local date and start time, to the second. The three YAML copies are in this run’s `config/`. |
-| Wrapper batch | `<platform>/wrapper/YYYY_MM_DD/run_N/` | C++ assigns one plus the greatest existing run number under the session date, starting at 1. The four YAML copies live in `wrapper/config/` and are shared across dates. |
+| Wrapper batch | `<platform>/wrapper/batch_NNN/run_N/` | One numbered batch per driver session, with run numbers starting at 1. Four YAML copies live in `batch_NNN/config/` and are shared by that batch's flights. |
 | Ordinary wrapper console | `<platform>/wrapper/console/run_001.log`, etc. | Combined standard output and error. This number starts at 001 for each Python invocation. Find the **CREATED LOG DIRECTORY** line inside it to identify the corresponding C++ run. |
-| Genetic algorithm (GA) | `<platform>/ga/YYYY_MM_DD_HH_MM_SS/` | The tuning session holds reports and candidate console files. Each simulated candidate produces a separate `wrapper/<date>/run_N/`. Follow the `run_dir` entry in `history.csv`. |
+| Genetic algorithm (GA) | `<platform>/ga/YYYY_MM_DD_HH_MM_SS/` | The evolutionary tuning session holds reports and candidate console files. Each simulated candidate produces a separate `wrapper/batch_NNN/run_N/`. Follow `run_dir` in `history.csv`. |
 | External flight stack in SIL/HIL | The same single-run or wrapper flight directory | The external flight-stack switch changes which process computes control. Logged step exchanges are in `network.log` when enabled. |
 
-Platform keys are `qrbp`, `tailsitter`, `quadm`, and `x8`. The wrapper marks its session date in `wrapper/.session.bak`. An active marker touched less than one hour ago can keep an overnight batch under the previous day. The timeout is measured between C++ invocations. The ordinary wrapper and GA runner mark the session inactive on cleanup. [Single-flight allocator][l-single] · [Wrapper date and numbering][l-number] · [Wrapper settings archive][l-wrapcfg] · [Wrapper cleanup][l-inactive] · [GA cleanup][l-gaend]
+Platform keys are `qrbp`, `tailsitter`, `quadm`, and `x8`. The wrapper marker `wrapper/.session.bak` records the active batch and its driver process ID. The C++ logger reuses the batch only for an active marker belonging to the same parent process; otherwise it allocates the next `batch_NNN`. The GA marks the session inactive during cleanup. Older source revisions used date-based wrapper folders, so follow the recorded run path when examining archived flights. [Single-flight allocator][l-single] · [Batch allocation and settings archive][l-number] · [GA cleanup][l-gaend]
 
 ### The shipped medium-quadrotor example
 
@@ -79,18 +79,31 @@ The bridge emits a `chassis` block followed by `propeller_1` through `propeller_
 
 ### Controller headers, gains and tracking errors
 
-The following table lists the controller directory names from the 16 compiled platform/controller implementations. Each uses the common writer for `controller_log.log` and `params/gains_<CONTROLLER>.json`. The last column is a check of the emitted scalar headers against the **shipped** GA column specification. A header match establishes compatibility of names and motor numbering. A GA session additionally validates its settings, compares the candidate gains and performs two baseline evaluations. Independently check process outcomes, the intended mission endpoint, a nonempty scoring window, and finite metrics before accepting the baseline. [Controller factory][l-registry] · [Gains copy][l-copygains] · [Required columns][l-contract] · [Baseline checks][l-dry]
+The table below preserves the controller-directory inventory from revision `1d7f4ce50a54`. These implementations use the common writer for `controller_log.log` and `params/gains_<CONTROLLER>.json`. Consult [Supported Platforms and Controllers](Supported-Platforms-and-Controllers) for the later controller additions. This inventory is not a certification that every listed controller meets the current GA contract. [Original controller factory][l-registry] · [Gains copy][l-copygains]
 
-| Platform | Controller directory names | Shipped GA column check |
-|---|---|---|
-| `quadm` | `MRAC_GEOMETRIC`, `MRAC_GEOMETRIC_NA_EBCI`, `MRAC_OMEGA`, `NMPC`, `NMPC_HYBRID` | All five pass, four motors. |
-| `x8` | `MRAC_GEOMETRIC`, `MRAC_OMEGA` | Both pass, eight motors. |
-| `tailsitter` | `MRAC_GEOMETRIC`, `MRAC_HYBRID` | Both pass, four motors. |
-| `qrbp` | `MRAC_GEOMETRIC`, `MRAC_LONG_LAT`, `MRAC_OBSERVER`, `MRAC_OMEGA`, `PID_GEOMETRIC`, `PID_OMEGA`, `PID_QUATERNION` | Six pass, four motors. `MRAC_LONG_LAT` uses different error labels and emits no normalized per-motor thrust columns. |
+| Platform | Controller directory names in the original inventory |
+|---|---|
+| `quadm` | `MRAC_GEOMETRIC`, `MRAC_GEOMETRIC_NA_EBCI`, `MRAC_OMEGA`, `NMPC`, `NMPC_HYBRID` |
+| `x8` | `MRAC_GEOMETRIC`, `MRAC_OMEGA` |
+| `tailsitter` | `MRAC_GEOMETRIC`, `MRAC_HYBRID` |
+| `qrbp` | `MRAC_GEOMETRIC`, `MRAC_LONG_LAT`, `MRAC_OBSERVER`, `MRAC_OMEGA`, `PID_GEOMETRIC`, `PID_OMEGA`, `PID_QUATERNION` |
+
+For GA tuning at revision `1bd727982e0c`, verify these columns on a fresh controller log. The default contract uses the following names. [Required columns][l-contract]
+
+| Data | Header names |
+|---|---|
+| Simulation time | `Controller Time [s]` |
+| Plant position | `Position x [m]`, `Position y [m]`, `Position z [m]` |
+| User position | `User Position x [m]`, `User Position y [m]`, `User Position z [m]` |
+| Plant velocity | `Velocity x [m/s]`, `Velocity y [m/s]`, `Velocity z [m/s]` |
+| User velocity | `User Velocity x [m/s]`, `User Velocity y [m/s]`, `User Velocity z [m/s]` |
+| Motor commands | `Normalized Thrust 1 [-]` through `Normalized Thrust N [-]`, without gaps in motor numbering |
+
+The tuner forms **plant-minus-user** errors from these pairs, computes the RMS position and velocity error norms, and computes RMS normalized commands across time and motors. The two baseline evaluations check the header, gains copy, successful process exit, matching announced trajectory durations, and finite metrics over a usable scoring window. The default 5 s minimum survival check can admit a baseline that crashes later. Thus, inspect the actual mission coverage as well as the baseline acceptance status. [Baseline checks][l-dry] · [GA metrics][l-metrics]
 
 Three distinctions matter when comparing controllers.
 
-- **Which trajectory is the reference?** On `quadm`, NMPC logs position and velocity relative to the user trajectory under the six standard error headers. Geometric MRAC logs plant minus reference-model state under those same headers. To compare user-trajectory tracking across the two controllers, subtract the `User Position` and `User Velocity` triplets from the corresponding vehicle triplets on each file’s time grid. For MRAC, the plant-to-user error equals the plant-to-model error plus the model-to-user error. The GA scores the columns named in its configuration. [NMPC][l-nerror] · [Geometric MRAC][l-merror] · [GA metrics][l-metrics]
+- **Which trajectory is the reference?** On `quadm`, NMPC logs position and velocity relative to the user trajectory under the six standard error headers. Geometric MRAC logs plant minus reference-model state under those same headers. To compare user-trajectory tracking across the two controllers, subtract the `User Position` and `User Velocity` triplets from the corresponding vehicle triplets on each file’s time grid. For MRAC, the plant-to-user error equals the plant-to-model error plus the model-to-user error. With the current default configuration, the GA computes those same plant-to-user differences directly. The precomputed `Error in ...` columns remain controller-specific diagnostics. [NMPC][l-nerror] · [Geometric MRAC][l-merror] · [GA metrics][l-metrics]
 - **Which motor thrust is expressed in newtons?** On the X8, `Thrust Motor 1 [N]` is the saturated thrust for geometric MRAC and the pre-saturation request for MRAC Omega. On the medium-quadrotor NMPC, separate headers identify raw thrust, saturated thrust and normalized output. Use the explicitly defined quantity for the controller and comparison at hand. [X8 geometric row][l-thrgeom] · [X8 Omega row][l-thromega] · [NMPC header and row][l-nschema]
 - **Which zeros represent measurements?** MRAC Omega on `quadm`, `qrbp` and `x8`, and MRAC Observer on `qrbp`, write 31 literal zeros per row under aerodynamic and dynamic-inversion headers. A zero in those channels cannot establish zero lift, sideslip, or load. Some integrated-error headers also use the instantaneous error’s units. [QRBP field names][l-zerohead] · [QRBP Omega row][l-zerorow] · [QRBP Observer row][l-zeroobs] · [Example integral fields][l-units]
 
@@ -98,7 +111,7 @@ The bundled reader converts nonnumeric fields to NaN, keeps the most frequent da
 
 ### Following one tuning evaluation
 
-Start with `sim-log/<platform>/ga/<timestamp>/history.csv`. Identify the evaluation by `eval_id` and follow its `run_dir` to the wrapper flight data. In that flight, the controller’s `params/` holds the copied candidate gains. Its `controller_log.log` supplies the time histories that enter the score. The runner discovers new run folders, waits for a gains copy and compares its bytes with the planned candidate. A retry can have a separate console file. [Candidate-to-flight association][l-match] · [History row][l-history] · [Retries][l-retry]
+Start with `sim-log/<platform>/ga/<timestamp>/history.csv`. Identify the evaluation by `eval_id` and follow `run_dir` to the wrapper flight data. In that flight, the controller's `params/` holds the copied candidate gains, and `controller_log.log` supplies the state, user-reference, and motor-command histories used for scoring. The runner discovers new run folders, waits for a gains copy, and compares its bytes with the planned candidate. A retry can have a separate console file. The console's `TRAJECTORY TMAX [s]` supplies the intended mission duration used for early-end and survival penalties; it is independent of the baseline's last logged sample. [Candidate-to-flight association][l-match] · [History row][l-history] · [Retries][l-retry] · [Duration and scoring][l-metrics]
 
 | Path | Purpose |
 |---|---|
@@ -106,7 +119,7 @@ Start with `sim-log/<platform>/ga/<timestamp>/history.csv`. Identify the evaluat
 | `ga/<timestamp>/progress.json` | Current status, rewritten as the session advances. The GUI reads this file. |
 | `ga/<timestamp>/history.csv` | Recorded evaluations, status, run directory when known, scores, physical metrics and gene values. |
 | `ga/<timestamp>/console/*.log` | Per-evaluation simulator output, e.g. `baseline_1.log`, `g003_c007.log` or a suffixed retry. |
-| `ga/<timestamp>/pareto.json`, `pareto/*.json` | The JSON lists the current non-dominated solutions and their gains paths. Former front members’ gain files can remain on disk. Use `pareto.json` to determine membership. |
+| `ga/<timestamp>/pareto.json`, `pareto/*.json` | The JSON lists the current nondominated successful candidates from the evaluated history and their gains paths. Former front members’ gain files can remain on disk. Use `pareto.json` to determine membership. |
 | `sim-log/.ga_session.lock` | Shared GA recovery record with the process ID, active gains path and baseline snapshot path. Preserve it if a session is interrupted until the baseline has been recovered. |
 
 A session also writes under `chrono-assets/parameters/<platform>/<CONTROLLER>/`. `baseline_tune/` contains the original gains snapshot. A selected improvement is saved in `ga_tuned/`, and normal cleanup restores the active gains. When archiving a tuning study, keep the GA session and the referenced wrapper flights together. The reports can contain absolute paths tied to the original checkout. [Report files][l-reports] · [GA session creation][l-gasetup] · [Pareto membership][l-pareto] · [Gains lifecycle][l-lock] · [GUI session input][l-gui]
@@ -122,7 +135,7 @@ A session also writes under `chrono-assets/parameters/<platform>/<CONTROLLER>/`.
 
 ### What a saved flight can establish
 
-Single-run configuration copies and local gains identify many inputs. The archive does not include the trajectory asset’s contents, simulator commit or binary, or a structured record of the sampled random origin. The random-placement code prints the sampled position to standard output. A wrapper’s shared YAML can come from an earlier batch, and ordinary wrapper console filenames are reused. For a repeatable experiment, retain the source revision, actual trajectory asset and run-specific settings alongside the flight. For SIL/HIL, include the external flight-stack revision, gains and log. Two single flights of the same platform started within one wall-clock second can reuse a directory. A run folder can also be created before initialization or before a handshake succeeds. Check for samples, their final simulated time, and the process outcome when determining whether a flight completed. [Copy policy][l-single] · [Random placement][l-origin] · [Shared YAML][l-wrapcfg] · [Wrapper console][l-wrapper]
+Single-run configuration copies and local gains identify many inputs. The archive does not include the trajectory asset’s contents, simulator commit or binary, or a structured record of the sampled random origin. The random-placement code prints the sampled position to standard output. A current wrapper batch shares its own `batch_NNN/config/` across flights; older date-based archives may share `wrapper/config/` across batches. Ordinary wrapper console filenames are reused. For a repeatable experiment, retain the source revision, actual trajectory asset and run-specific settings alongside the flight. For SIL/HIL, include the external flight-stack revision, gains and log. Two single flights of the same platform started within one wall-clock second can reuse a directory. A run folder can also be created before initialization or before a handshake succeeds. Check for samples, their final simulated time, and the process outcome when determining whether a flight completed. [Copy policy][l-single] · [Random placement][l-origin] · [Shared YAML][l-wrapcfg] · [Wrapper console][l-wrapper]
 
 ## Related reading
 
@@ -131,50 +144,50 @@ Return to [Technical Reference](Technical-Reference) or the [repository map](Rep
 [l-advance]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L928-L948
 [l-chassis]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-uav/sim-uav.tpp#L1392-L1499
 [l-com]: https://github.com/projectchrono/chrono/blob/3c8778609d7569c39bcd71a5ebc92c7785c1f09b/src/chrono/physics/ChBodyAuxRef.h#L37-L50
-[l-contract]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/ga-config.yaml#L127-L144
-[l-copygains]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp#L498-L530
+[l-contract]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/config/ga-config.yaml
+[l-copygains]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
 [l-ctrlchoose]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/sim-config.yaml#L185-L194
-[l-ctrlsink]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp#L434-L496
+[l-ctrlsink]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
 [l-dispatch]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L961-L1020
-[l-dry]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/session.py#L293-L325
+[l-dry]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/session.py
 [l-factory]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L339-L357
 [l-fields]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L1261-L1308
-[l-gaend]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/session.py#L528-L541
-[l-gasetup]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/session.py#L480-L517
+[l-gaend]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/session.py
+[l-gasetup]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/session.py
 [l-gatenet]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L1416-L1436
-[l-gui]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/gui_api.py#L219-L248
-[l-history]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/session.py#L232-L251
+[l-gui]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/gui_api.py
+[l-history]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/session.py
 [l-ignore]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/sim-log/.gitignore#L1-L6
 [l-inactive]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/scripts/wrapper.py#L317-L330
 [l-init]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-uav/sim-platforms/sim-quadm/controllers/nmpc/nmpc-quadm.cpp#L106-L119
 [l-loads]: https://github.com/projectchrono/chrono/blob/3c8778609d7569c39bcd71a5ebc92c7785c1f09b/src/chrono/physics/ChBody.h#L342-L352
-[l-lock]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/gains_store.py#L179-L222
-[l-match]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/sim_runner.py#L171-L225
+[l-lock]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/gains_store.py
+[l-match]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/sim_runner.py
 [l-matrix]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/include/sim-utilities/sim-templated-helpers.hpp#L337-L354
 [l-merror]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-uav/sim-platforms/sim-quadm/controllers/mrac-geometric/mrac-geometric-quadm.cpp#L296-L310
-[l-metrics]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/metrics.py#L165-L207
+[l-metrics]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/metrics.py
 [l-motors]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L889-L904
 [l-nerror]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-uav/sim-platforms/sim-quadm/controllers/nmpc/nmpc-quadm.cpp#L194-L206
 [l-netopen]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-lockstep/sim-lockstep.cpp#L99-L109
 [l-netstep]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-lockstep/sim-lockstep.cpp#L235-L290
 [l-nschema]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-uav/sim-platforms/sim-quadm/controllers/nmpc/nmpc-quadm.cpp#L567-L724
-[l-number]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp#L265-L363
+[l-number]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
 [l-origin]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L251-L274
-[l-pareto]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/session.py#L427-L470
+[l-pareto]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/session.py
 [l-phyinit]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/include/sim-bridge/sim-bridge.hpp#L99-L116
 [l-physhead]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L1152-L1221
 [l-prop]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-uav/sim-uav.tpp#L1513-L1595
 [l-quat]: https://github.com/projectchrono/chrono/blob/3c8778609d7569c39bcd71a5ebc92c7785c1f09b/src/chrono/core/ChQuaternion.h#L520-L526
-[l-reader]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/log_reader.py#L165-L236
+[l-reader]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/log_reader.py
 [l-registry]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/include/sim-uav/sim-platforms/sim-controllers.hpp#L183-L211
-[l-reports]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/reporting.py#L127-L164
-[l-retry]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/session.py#L362-L378
+[l-reports]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/reporting.py
+[l-retry]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/session.py
 [l-selection]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/sim-config.yaml#L91-L102
 [l-serialize]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/include/sim-uav/sim-uav.hpp#L375-L414
 [l-settings]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/sim-config.yaml#L45-L80
 [l-silcfg]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/SIL_HIL%20Default/sim-config.yaml#L45-L69
-[l-single]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp#L103-L191
-[l-start]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp#L52-L76
+[l-single]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
+[l-start]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
 [l-stepcfg]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/phy-config.yaml#L55-L64
 [l-summary]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-lockstep/sim-lockstep.cpp#L296-L348
 [l-thrgeom]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-uav/sim-platforms/sim-x8/controllers/mrac-geometric/mrac-geometric-x8.cpp#L947-L971
@@ -182,7 +195,7 @@ Return to [Technical Reference](Technical-Reference) or the [repository map](Rep
 [l-traj]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/sim-config.yaml#L205-L221
 [l-units]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-uav/sim-platforms/sim-quadm/controllers/mrac-geometric/mrac-geometric-quadm.cpp#L728-L786
 [l-vec]: https://github.com/projectchrono/chrono/blob/3c8778609d7569c39bcd71a5ebc92c7785c1f09b/src/chrono/core/ChVector3.h#L485-L490
-[l-wrapcfg]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp#L365-L408
+[l-wrapcfg]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
 [l-wrapper]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/scripts/wrapper.py#L211-L224
 [l-writephy]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L1117-L1124
 [l-x8payload]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/include/sim-uav/sim-platforms/sim-x8/sim-x8.hpp#L83-L98

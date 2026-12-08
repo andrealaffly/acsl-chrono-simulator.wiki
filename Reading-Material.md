@@ -10,7 +10,7 @@ Karl J. Åström and Richard M. Murray, *Feedback Systems*, discuss proportional
 
 **[B] Andrea L’Afflitto. _Robust Adaptive Systems: MRAC, Backstepping, Variable Structure, Passivity-Based, and Observation Techniques_. Springer, London, 2027.**
 
-The backstepping references use the compiled manuscript dated 3 December 2026. The earlier module references were checked against the 2 November 2026 manuscript. The book companion provides presentation slides and worked MATLAB examples organized by chapter. [AdaptiveExamples.com](https://adaptiveexamples.com/).
+The backstepping and GA-tuning references use the compiled manuscript dated 3 December 2026. The earlier module references were checked against the 2 November 2026 manuscript. The book companion provides presentation slides and worked MATLAB examples organized by chapter. [AdaptiveExamples.com](https://adaptiveexamples.com/).
 
 | Module | Book chapter | Sections to consult |
 |---|---|---|
@@ -28,6 +28,21 @@ The backstepping references use the compiled manuscript dated 3 December 2026. T
 | [NMPC–MRAC](Nonlinear-Model-Predictive-Control) | Chapters 3, 4, and 9 | Baseline augmentation, weighted projection, fixed gain banks, and hybrid reference resets |
 
 The book supplies the adaptive-control foundations. The NMPC optimal-control problem and the detailed multirotor NMPC–MRAC interconnection in these modules are drawn from [M], with the general NMPC references below.
+
+## Genetic algorithm gain tuning
+
+The simulator's [GA tuning workflow](Controller-Parameters-and-Gain-Tuning) and [Python reference](Python-Gain-Tuning-Reference) use **Chapter 3, “Direct MRAC,” §3.9, “Tuning Guidelines,” of [B]** for the MRAC design context. The section motivates simulation-based numerical tuning of a nonconvex problem, including genetic algorithms and gain parameterizations that preserve positive definiteness. Start from gains obtained by hand tuning or adapted from a similar vehicle, then use the simulator to evaluate the candidate designs.
+
+| Topic | Location in the December 3, 2026 manuscript |
+|---|---|
+| Reference-model, baseline-controller, and adaptive-rate choices; nominal tuning conditions | Chapter 3, §3.9, “Tuning Guidelines.” |
+| Symmetric positive-definite matrix written as $G=LL^{\mathsf T}$, where $L$ is lower triangular with strictly positive diagonal entries | Proposition 3.1 and equation (3.65). |
+| Cholesky factors for $\Gamma$ and $Q$ and bounds on the entries searched by the optimizer | Discussion following Proposition 3.1 and equations (3.66)–(3.67). |
+| Overshoot, tracking-error, control-effort, and weighted cost functions for GA tuning | Equations (3.68)–(3.72). |
+
+The book's objectives provide design guidance. The simulator's current implementation uses sample RMS user-trajectory tracking errors and normalized motor-command effort; their definitions and baseline normalization appear in the [GA objective reference](Python-Gain-Tuning-Reference#3-what-the-ga-minimizes). The companion site also provides the [Chapter 3 GA-tuning example](https://adaptiveexamples.com/#ch03/GAtuning).
+
+For the evolutionary algorithm itself, see K. Deb, A. Pratap, S. Agarwal, and T. Meyarivan, “A Fast and Elitist Multiobjective Genetic Algorithm: NSGA-II,” *IEEE Transactions on Evolutionary Computation*, 6(2), 182–197, 2002, [doi:10.1109/4235.996017](https://doi.org/10.1109/4235.996017). The [GA theory discussion](Python-Gain-Tuning-Reference#4-genetic-algorithm-theory-relevant-to-this-feature) connects nondominated sorting, elitism, crossover, mutation, and diversity preservation to this feature.
 
 ## Computational cost and tuning by chapter
 

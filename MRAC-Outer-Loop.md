@@ -22,9 +22,9 @@ For comparison, in geometric MRAC the corresponding feedback signals are $p-p_m$
 |---|---|
 | Trajectory inputs | Requested NED position $p_u$, velocity $v_u$, and acceleration $a_u$. |
 | Feedback | NED position $p$ and velocity $v$; attitude is also needed by implementations with body-coordinate regressors. |
-| Adaptive plant state | $x_o=\mathrm{col}(p,v)\in\mathbb R^6$. |
-| Reference-model state | $x_m=\mathrm{col}(p_m,v_m)\in\mathbb R^6$. |
-| Tracking error | $e_o=x_o-x_m=\mathrm{col}(e_p,e_v)$. |
+| Adaptive plant state | $x_o=\operatorname{col}(p,v)\in\mathbb R^6$. |
+| Reference-model state | $x_m=\operatorname{col}(p_m,v_m)\in\mathbb R^6$. |
+| Tracking error | $e_o=x_o-x_m=\operatorname{col}(e_p,e_v)$. |
 | Output | Desired propulsive force $\mu\in\mathbb R^3$ in NED coordinates, in newtons. |
 | Controller memory | Reference states, adaptive matrices, and any configured integrals or command-filter states. |
 
@@ -172,7 +172,7 @@ $$
 -\widehat\Theta_b^\top\Phi_b.
 $$
 
-The augmented regressor $\Phi_b$ contains the known baseline and the selected uncertainty features. For example, the manuscript uses $\Phi_b=\mathrm{col}(\Phi_o,\mu_{\mathrm{BL}})$; the ordinary `mrac_omega` implementation stores the baseline block first. Matrix blocks must follow that ordering.
+The augmented regressor $\Phi_b$ contains the known baseline and the selected uncertainty features. For example, the manuscript uses $\Phi_b=\operatorname{col}(\Phi_o,\mu_{\mathrm{BL}})$; the ordinary `mrac_omega` implementation stores the baseline block first. Matrix blocks must follow that ordering.
 
 Including the baseline in the regressor lets MRAC augment a known controller without requiring its internal design to be repeated in the adaptive derivation. Zero adaptive matrices initially give the baseline-only command. Adaptive matrices are subsequently driven by $e_o$; a small user-path error alone does not determine their update.
 

@@ -152,7 +152,7 @@ Here $A_t$ is Hurwitz. The two layers are the observation and transient models; 
 The book's two-layer variable-structure design uses
 
 $$
-\varphi_g=\mathrm{col}(-u,y,e_y),
+\varphi_g=\operatorname{col}(-u,y,e_y),
 $$
 
 $$
@@ -162,7 +162,7 @@ $$
 
 $$
 \dot{\widehat{\mathcal K}}_g
-=\mathrm{Proj}_{\Gamma_g}
+=\operatorname{Proj}_{\Gamma_g}
 \left(\widehat{\mathcal K}_g,-\Gamma_g\varphi_gq^\top\right),
 \qquad \Gamma_g\succ0.
 $$
@@ -205,7 +205,7 @@ Use the positive-real certificate for $F_t$ and
 
 $$
 V=\nu^\top P\nu+
-\mathrm{tr}\bigl(\widetilde{\mathcal K}_g^\top\Gamma_g^{-1}\widetilde{\mathcal K}_g\bigr).
+\operatorname{tr}\bigl(\widetilde{\mathcal K}_g^\top\Gamma_g^{-1}\widetilde{\mathcal K}_g\bigr).
 $$
 
 Because $PB=C^\top$, the adaptive update cancels the mixed term involving $\widetilde{\mathcal K}_g$. The projection inequality preserves this cancellation bound. Moreover,

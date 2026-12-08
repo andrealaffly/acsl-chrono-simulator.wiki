@@ -4,7 +4,7 @@
 
 The five YAML files directly under `config/` are the active settings. Start with `sim-config.yaml` to choose the aircraft, controller, and reference trajectory. The five subfolders are saved missions. Loading one in the graphical control panel copies its settings into the active files. [Configuration directory][cfg] · [Mission loader][missionload]
 
-**Source version.** This guide covers `main` at commit `1d7f4ce50a54`, also used for the repository folder map. File links point to that revision. [Source tree][repo]
+**Source version.** The general configuration and mission inventory retains commit `1d7f4ce50a54`. The GA settings, scoring contract, baseline checks, and wrapper batch paths below were updated against `1bd727982e0c`, matching the [GA gain-tuning reference](Python-Gain-Tuning-Reference). Source links distinguish these revisions. [Original source tree][repo]
 
 The examples on this page trace the checked-in settings and source at the stated revision. Confirm a successful build and the expected completed run on your setup; the example descriptions do not report an end-to-end flight validation.
 
@@ -94,15 +94,15 @@ For example, the 1 ms step in the tailsitter mission requests 1,000 physics step
 
 **Repeating a mission.** Set `mode.enable_wrapper: true` in the active simulation file. Set `wrapper.total_runs` and `wrapper.concurrent_runs` in `wrapper-config.yaml`, then choose **Run Wrapper** or run `python3 scripts/wrapper.py` from the root. The defaults request 100 simulations with up to three running together. The wrapper staggers launches by at least one second and fills available slots until it has launched every requested run. A direct invocation of `acsl_sim` still starts one simulation. It uses the wrapper log layout whenever the flag is enabled. [Wrapper launcher][wrapperpy] · [Logger selection][logger]
 
-**Tuning gains.** Load **GA_template**, open **Genetic Algorithm → Gains**, and select at least one gain and search mode before **Start**. The template's `tune: []` is empty. For example, the X8 geometric MRAC gains contain `TRANSLATIONAL.KP_translational`. Selecting `diagonal` for this entry tunes its three nonzero diagonal elements. The GA launches its own candidates. Its concurrency comes from `ga-config.yaml`, independently of the ordinary wrapper's run count. [X8 gains][x8gains] · [Gain encodings][codec] · [GA runner][garunner]
+**Tuning gains with a genetic algorithm.** Load **GA_template**, open **Genetic Algorithm → Gains**, and select at least one gain and search mode before **Start**. The template's `tune: []` is empty. For example, selecting `diagonal` for the X8 geometric MRAC entry `TRANSLATIONAL.KP_translational` tunes its three nonzero diagonal elements. Use hand-tuned gains or gains adapted from a similar vehicle as the active baseline; that baseline seeds the population and sets the bounds for this gradient-free search over a nonconvex problem. Use `full` mode to vary Cholesky factors of symmetric positive-definite matrices. The GA launches its own candidates, with concurrency set independently of the ordinary wrapper's run count. [X8 gains][x8gains] · [Gain encodings][codec] · [GA runner][garunner] · [Theory and hot-start procedure](Python-Gain-Tuning-Reference)
 
 | GA setting | Checked-in behavior |
 |---|---|
-| `algorithm` | `nsga2` searches for a Pareto front using a population of 20 over 10 generations. The default seed is `null`. The alternatives `de` and `ga` optimize a weighted sum. |
-| `objectives` | Scores RMS position-error norm, RMS velocity-error norm, and RMS normalized motor thrust. Each is normalized to a baseline and capped at 100. Weights are 1.0, 0.1, and 0.1 for weighted scoring or selecting one Pareto solution. Scoring starts at 0 s. Thrust saturation at ≤0.01 or ≥0.99 is recorded separately. |
-| `crash` | A position-error norm above 2 m sustained for 0.5 s, a nonfinite scored signal, or a run ending more than 0.5 s before the baseline triggers a penalty. Its base is 1,000, increasing with the fraction of the run missed. |
-| `runner` | Up to three candidate simulations, a 1 s launch stagger, a 180 s startup timeout, and no total timeout by default. The tuner verifies the gains copied into each run, allows two retries on mismatch, and compares two baseline dry runs with relative tolerance 0.001. |
-| `columns` | Names the controller-log time, three position errors, and three velocity errors. A regular expression identifies normalized-thrust columns numbered continuously from motor 1. Changing a controller's log labels may require changing this mapping. |
+| `algorithm` | `nsga2` uses NSGA-II to search three objectives with a population of 20 over 10 generations. The default seed is `null`. The alternatives `ga` (single-objective GA) and `de` (differential evolution) minimize a weighted sum. Differential evolution is a separate gradient-free evolutionary algorithm. |
+| `objectives` | Scores RMS norms of plant-minus-user position and velocity errors, and RMS normalized motor commands. Each successful-run metric is normalized to the first baseline, with denominator floor `1e-9`, and capped at 100. Weights 1.0, 0.1, and 0.1 form the scalar score; NSGA-II still optimizes all three components. Scoring starts at 0 s. Saturation at ≤0.01 or ≥0.99 is recorded separately. |
+| `crash` | Position-error norm above 2 m sustained for 0.5 s, nonfinite scored data, or ending more than 0.5 s before the announced `TRAJECTORY TMAX [s]` triggers a penalty. Its base is 1,000 and increases with the fraction of the intended mission missed. Nonzero simulator exits are also penalized. `baseline_min_flight_seconds: 5.0` permits tuning from a baseline that survives the minimum and crashes later. |
+| `runner` | Up to three candidate simulations, a 1 s launch stagger, a 180 s startup timeout, and no total timeout by default. The tuner verifies the gains copied into each run, allows two retries on mismatch, and compares two baseline dry runs with relative tolerance 0.001. The baseline checks also require zero simulator exit codes and matching announced mission durations. |
+| `columns` | Maps time plus `position`, `position_reference`, `velocity`, and `velocity_reference` triplets. The shipped references are the user trajectory; the tuner subtracts each reference from its plant counterpart. `thrust_pattern` identifies normalized motor commands numbered consecutively from 1. These inputs replace the older precomputed-error-column contract. |
 | `exclude_patterns`, `default_bound_factor`, `tune` | The default exclusion is `*filter*`, case-insensitive. The default range factor is 10. Each selected JSON path names a supported mode (`value`, `scaling`, `diagonal`, `elements`, or `full`) and can override the factor. |
 
 For CLI use, run `python3 python-modules/ga/run_ga.py --list` to inspect eligible gains and `--check` to run preflight. To start a search with a saved selection, use `python3 python-modules/ga/run_ga.py --session my-session.yaml`. The session overrides nested settings by key and replaces lists such as `tune` in full. For the X8 example, the session file needs only the following selection.
@@ -121,7 +121,7 @@ Preflight checks the required **settings**: wrapper mode, MIL, zero origin, grap
 |---|---|---|
 | **Save Mission / Load Mission** | The four required files are `sim-config.yaml`, `phy-config.yaml`, `vis-config.yaml`, `wrapper-config.yaml`. The GUI also copies `ga-config.yaml` when present and uses `mission.txt` as the description. | All shipped presets contain all six files. An older preset without GA settings leaves the current active GA file in place. Save Mission updates the active YAML as well as the named snapshot. |
 | Single run | `sim-log/<platform>/<date>/flight_run_<time>/config/` receives the three C++ runtime YAML files. The controller logger also records its gains under the controller subfolder. | Use these run-specific copies when identifying the configuration used for a past MIL result. |
-| Ordinary wrapper | Each run gets `sim-log/<platform>/wrapper/<date>/run_<N>/`. The four YAML files are copied to `sim-log/<platform>/wrapper/config/`. | That configuration directory is shared across dates and runs. The logger skips destination files that already exist, so a later batch can retain an earlier batch's YAML. Save the named mission with the batch results when comparing settings across batches. |
+| Ordinary wrapper | Each run gets `sim-log/<platform>/wrapper/batch_NNN/run_N/`. The four YAML files are copied once to that batch's `config/`. | The active batch marker records the driver process. A new driver receives a new batch folder. Retain the batch configuration and run-specific gains together. |
 | GA session | `sim-log/<platform>/ga/<timestamp>/session.yaml` records the merged tuner settings. `history.csv` and `pareto.json` record evaluations and results. Candidate simulation logs use the wrapper hierarchy. | Use the GA session record for search settings and the candidate's logged gains for the controller parameters actually evaluated. |
 
 **Adding a configuration field.** Begin with the code that consumes it. The bridge reads simulation options from the active YAML, and `simsystem` reads the physics and visualization files during construction, including visualization settings for a headless run. These readers access named keys directly. When making a new key required, add it to the active file and every distributed preset that can replace that file. For compatibility with users' existing missions, supply a reader-side default or migrate their snapshots. The Settings page derives most scalar fields from the YAML, with explicit rules for platform/controller selection, mutually exclusive choices, and trajectory dropdowns. [Bridge reader][bridgeread] · [System readers][sysread] · [GUI field rules][guifields]
@@ -138,7 +138,7 @@ Return to [Technical Reference](Technical-Reference) or the [repository map](Rep
 [phy]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/phy-config.yaml
 [vis]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/vis-config.yaml
 [wrapperyaml]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/wrapper-config.yaml
-[gayaml]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/ga-config.yaml
+[gayaml]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/config/ga-config.yaml
 [default]: https://github.com/andrealaffly/acsl-chrono-simulator/tree/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/Default
 [gatemplate]: https://github.com/andrealaffly/acsl-chrono-simulator/tree/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/GA_template
 [sil]: https://github.com/andrealaffly/acsl-chrono-simulator/tree/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/SIL_HIL%20Default
@@ -170,15 +170,15 @@ Return to [Technical Reference](Technical-Reference) or the [repository map](Rep
 [vissrc]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-system/sim-system.cpp#L364-L683
 [renderloop]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L459-L485
 [wrapperpy]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/scripts/wrapper.py
-[logger]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp
-[x8gains]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/chrono-assets/parameters/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
-[codec]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/gains_codec.py
-[garunner]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/sim_runner.py
-[preflight]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/preflight.py
-[gacli]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/run_ga.py
-[merge]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/utils.py#L84-L99
-[metrics]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/metrics.py
-[gasession]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/session.py
+[logger]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
+[x8gains]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/chrono-assets/parameters/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+[codec]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/gains_codec.py
+[garunner]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/sim_runner.py
+[preflight]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/preflight.py
+[gacli]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/run_ga.py
+[merge]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/utils.py
+[metrics]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/metrics.py
+[gasession]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/session.py
 [bridgeread]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L85-L202
 [sysread]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-system/sim-system.cpp#L67-L204
 [guifields]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/scripts/acsl_gui/pages/settings.py#L86-L160

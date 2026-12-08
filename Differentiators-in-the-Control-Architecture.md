@@ -60,7 +60,7 @@ The projection $I-b_{3d}b_{3d}^{\top}$ removes the part of $\dot\mu$ parallel to
 The other two axes depend on the heading convention. QUADM geometric MRAC uses
 
 $$
-c_1=\mathrm{col}(\cos\psi_u,\sin\psi_u,0),\qquad
+c_1=\operatorname{col}(\cos\psi_u,\sin\psi_u,0),\qquad
 b_{2d}=\frac{b_{3d}\times c_1}{\lVert b_{3d}\times c_1\rVert},\qquad
 b_{1d}=b_{2d}\times b_{3d}.
 $$
@@ -68,7 +68,7 @@ $$
 The tailsitter geometric implementation instead uses a lateral heading vector,
 
 $$
-c_2=\mathrm{col}(-\sin\psi_u,\cos\psi_u,0),\qquad
+c_2=\operatorname{col}(-\sin\psi_u,\cos\psi_u,0),\qquad
 b_{1d}=\frac{c_2\times b_{3d}}{\lVert c_2\times b_{3d}\rVert},\qquad
 b_{2d}=b_{3d}\times b_{1d}.
 $$

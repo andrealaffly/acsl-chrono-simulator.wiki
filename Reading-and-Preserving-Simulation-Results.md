@@ -27,7 +27,7 @@ The controller directory is `MRAC_GEOMETRIC/` for geometric MRAC. For ordinary s
 | What commands did the external flight stack return? | `network.log` in SIL/HIL, with network logging enabled | `time`, simulated seconds. `rtt_us` measures round-trip wall time in microseconds. |
 | Did startup and termination succeed? | Console output, process exit status, and the final simulation samples | Use the final simulated timestamp to check coverage. |
 
-For batch runs, the wrapper stores flights under `sim-log/<platform>/wrapper/YYYY_MM_DD/run_N/`. Match each console file to the simulator directory printed inside it. For a genetic algorithm (GA) session, follow the `run_dir` entries in `ga/<session>/history.csv` and keep the reports with the referenced flights. [Match console output to batch flights](Configuring-Missions-and-Running-Batches#match-console-output-to-flight-folders) · [Trace a tuning candidate to its flight](Controller-Parameters-and-Gain-Tuning#trace-a-candidate-to-the-actual-flight).
+At the GA revision covered here, wrapper-mode flights use `sim-log/<platform>/wrapper/batch_NNN/run_N/`, with settings in that batch's `config/`. Older date-based wrapper archives remain interpretable through their recorded paths. Match each console file to the simulator directory printed inside it. For a genetic algorithm (GA) session, follow `run_dir` in `ga/<session>/history.csv` and keep the reports with the referenced flights. [Current batch allocation][wrapper-config] · [Trace a tuning candidate to its flight](Controller-Parameters-and-Gain-Tuning#trace-a-candidate-to-the-actual-flight).
 
 The physics and controller files have a Boost.Log prefix before the comma-separated payload. Use the simulated time in the payload to align plots. On a fixed-step MIL run, samples normally occur once per physics step and start at the first step after zero. A command recorded at $t_k$ affects the next physics interval. The time in the text prefix is wall-clock time. [State and command update][bridge-step] · [Physics log writer][physics-write] · [Controller log reader][log-reader] · [Simulation time and reference grids](Coordinate-Frames-Units-and-Timing#simulation-time-reference-grids-and-elapsed-time).
 
@@ -241,7 +241,9 @@ Run the analysis separately for each trajectory's pair. With the documented X8 s
 | Bean, used for tuning | 41.8 | 28.8 | 28.795 |
 | Rollercoaster, used for validation | 28.16 | 20.16 | 20.155 |
 
-Report the baseline and candidate user-path metrics for both trajectories alongside the internal-reference and command diagnostics used in tuning. [What the tuner scores](Controller-Parameters-and-Gain-Tuning#understand-what-the-tuner-scores).
+Report the baseline and candidate user-path metrics for both trajectories. The current GA also scores plant-minus-user position and velocity errors, together with normalized motor-command effort. To reproduce a GA fitness value, use its saved scoring settings and eligible samples; the shorter waypoint-only window above is a separate validation comparison. Report the internal-MRAC-reference errors and motor saturation as additional diagnostics. [What the tuner scores](Controller-Parameters-and-Gain-Tuning#understand-what-the-tuner-scores) · [Current metric calculation][ga-metrics-current].
+
+NSGA-II retains several tracking/effort tradeoffs. A lower weighted score can hide degradation in one objective, so compare the raw position, velocity, and effort metrics before selecting gains. Record the initial hand-tuned or similar-vehicle gains, search bounds, population size, generation count, and random seed. Check each selected flight against the intended duration reported as `TRAJECTORY TMAX [s]`, its process exit, and its crash status. The baseline's acceptance by the tuner does not imply that it completed the mission. [GA objectives and penalties](Python-Gain-Tuning-Reference#3-what-the-ga-minimizes) · [Candidate validation](Controller-Parameters-and-Gain-Tuning#validate-a-selected-candidate-then-apply-it).
 
 ## Preserve a run that someone else can repeat
 
@@ -256,25 +258,25 @@ Save a copy of the run directory and keep the input files and analysis alongside
 | **Run evidence** | Run directory, raw logs, console output, exit status, final simulated time, and any additional completion checks |
 | **Analysis** | Script or notebook, scoring window, error definition, metrics, units, and plots |
 
-A wrapper batch shares `wrapper/config/` across flights. Archive the active configuration for each batch and keep its console files before starting another one. For a GA study, retain the resolved session settings, original gains, candidate log copies, reports, and referenced flights used to select the result. [Wrapper configuration copies][wrapper-config] · [Wrapper console paths][wrapper-console] · [GA session configuration][ga-session] · [GA candidate gains check][ga-candidate].
+A current wrapper batch shares `wrapper/batch_NNN/config/` across its flights. Archive that directory and the console files with the batch results. Older date-based runs may instead share `wrapper/config/` across batches. For a GA study, retain the resolved session settings, original hot-start gains, candidate log copies, reports, source and Python dependency versions, and referenced flights used to select the result. [Wrapper configuration copies][wrapper-config] · [Wrapper console paths][wrapper-console] · [GA session configuration][ga-session] · [GA candidate gains check][ga-candidate].
 
 For SIL/HIL, preserve the external flight stack's revision, controller parameters, logs, and the simulator's network logs. The simulator still constructs its selected local controller during setup, so its local gain copy documents that instance. The external controller provides the commands during the run. Check the console for the external finish acknowledgement and use step counts and final simulated time to assess coverage. [SIL and HIL Simulations](SIL-and-HIL-Simulations) · [Local construction][local-construction] · [External dispatch][bridge-step] · [Finish handling][finish].
 
-*Source revision [`1d7f4ce50a54`][revision]. The comparison gives a procedure and analysis script for two runs of the checked-in mission.*
+*The controller comparison and analysis script retain source revision [`1d7f4ce50a54`][revision]. The GA scoring interpretation, baseline-duration checks, and wrapper batch paths were updated against `1bd727982e0c`, matching the [GA gain-tuning reference](Python-Gain-Tuning-Reference). This page describes a procedure; it does not report newly executed flights.*
 
 ## Technical details
 
-[Simulation logs reference](Simulation-Logs-Reference) · [Python gain-tuning reference](Python-Gain-Tuning-Reference). See [Technical Reference](Technical-Reference) for all detailed guides.
+[Simulation logs reference](Simulation-Logs-Reference) · [GA gain-tuning reference](Python-Gain-Tuning-Reference). See [Technical Reference](Technical-Reference) for all detailed guides.
 
-[single-run]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp#L103-L192
-[controller-files]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp#L434-L524
+[single-run]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
+[controller-files]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
 [physics-switch]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/include/sim-bridge/sim-bridge.hpp#L99-L116
 [wrapper-console]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/scripts/wrapper.py#L211-L224
 [bridge-step]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L924-L1021
 [physics-write]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L1352-L1371
-[log-reader]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/log_reader.py#L165-L244
+[log-reader]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/log_reader.py
 [run-loop]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L1497-L1557
-[logger-config]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp#L103-L192
+[logger-config]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
 [gui-exit]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/scripts/acsl_gui/pages/simulator.py#L265-L292
 [default]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/Default/sim-config.yaml
 [default-physics]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/Default/phy-config.yaml#L49-L68
@@ -299,9 +301,11 @@ For SIL/HIL, preserve the external flight stack's revision, controller parameter
 [x8-bounds]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/include/sim-uav/sim-platforms/sim-x8/controllers/x8-parameter-file.hpp#L88-L91
 [x8-tuning-mission]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/config/GA_template/sim-config.yaml
 [actuator]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-uav/sim-uav.tpp#L1643-L1662
-[wrapper-config]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-utilities/sim-logger.cpp#L350-L408
-[ga-session]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/session.py#L480-L517
-[ga-candidate]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/python-modules/ga/sim_runner.py#L171-L225
+[wrapper-config]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/src/sim-utilities/sim-logger.cpp
+[ga-session]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/session.py
+[ga-candidate]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/sim_runner.py
 [local-construction]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L339-L357
 [finish]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56/src/sim-bridge/sim-bridge.cpp#L1561-L1573
 [revision]: https://github.com/andrealaffly/acsl-chrono-simulator/tree/1d7f4ce50a54a3d96b31dcc28fc6da2cecb18b56
+
+[ga-metrics-current]: https://github.com/andrealaffly/acsl-chrono-simulator/blob/1bd727982e0c361529c6c93a4a650a8c834a6034/python-modules/ga/metrics.py

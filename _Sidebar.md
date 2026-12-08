@@ -71,7 +71,7 @@
 - [C++ headers and interfaces reference](Cpp-Headers-Reference)
 - [C++ implementation reference](Cpp-Source-Reference)
 - [MATLAB engineering tools reference](MATLAB-Tools-Reference)
-- [Python gain-tuning reference](Python-Gain-Tuning-Reference)
+- [GA gain tuning: Python reference](Python-Gain-Tuning-Reference)
 - [Libraries and lockstep interfaces reference](Libraries-and-Lockstep-Reference)
 
 ## 📑 Publications

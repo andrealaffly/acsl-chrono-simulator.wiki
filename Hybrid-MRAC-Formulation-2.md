@@ -45,17 +45,17 @@ Different modes can have different $P_i$. Stability of every reference matrix se
 For each mode, define
 
 $$
-\pi_i=\mathrm{col}(x,r,-\Phi_i),
+\pi_i=\operatorname{col}(x,r,-\Phi_i),
 \qquad
-K_{i\star}=\mathrm{col}(K_{x,i\star},K_{r,i\star},\Theta_{i\star}).
+K_{i\star}=\operatorname{col}(K_{x,i\star},K_{r,i\star},\Theta_{i\star}).
 $$
 
 Stack the ideal gains once and activate the appropriate regressor block:
 
 $$
-K_\star=\mathrm{col}(K_{1\star},\ldots,K_{s\star}),
+K_\star=\operatorname{col}(K_{1\star},\ldots,K_{s\star}),
 \qquad
-\pi_H=\mathrm{col}
+\pi_H=\operatorname{col}
 (\mathbf1_{\{\sigma=1\}}\pi_1,\ldots,\mathbf1_{\{\sigma=s\}}\pi_s).
 $$
 
@@ -65,7 +65,7 @@ $$
 u=\widehat K^\top\pi_H,
 \qquad
 \dot{\widehat K}=
-\mathrm{Proj}_{\Gamma}
+\operatorname{Proj}_{\Gamma}
 \left(\widehat K,-\Gamma\pi_H e^\top P_iB_i\right),
 \qquad e=x-x_{\mathrm{ref}}.
 $$
@@ -109,7 +109,7 @@ Let $\widetilde K=\widehat K-K_\star$ and use
 
 $$
 V=e^\top P_i e+
-\mathrm{tr}\!\left(\widetilde K^\top\Gamma^{-1}\widetilde K\Lambda\right).
+\operatorname{tr}\!\left(\widetilde K^\top\Gamma^{-1}\widetilde K\Lambda\right).
 $$
 
 Weighted projection gives, along flows,
@@ -139,7 +139,7 @@ and
 
 $$
 D_K=\max_{H\in\mathcal K_1,\ K\in\mathcal K_0}
-\mathrm{tr}\!\left[(H-K)^\top\Gamma^{-1}(H-K)\Lambda\right].
+\operatorname{tr}\!\left[(H-K)^\top\Gamma^{-1}(H-K)\Lambda\right].
 $$
 
 The result in [M] gives

@@ -120,7 +120,6 @@ The terminal displays Euler angles in degrees and body rates in rad/s. The contr
 ### Euler angle derivatives and body rates
 
 The ordinary chassis roll, pitch, and yaw reported by Chrono use the 3–2–1 attitude convention $R_{N\leftarrow B}=R_z(\psi)R_y(\theta)R_x(\phi)$ with
-
 $$
 R_x(\phi) \triangleq
 \begin{bmatrix}
